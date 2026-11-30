@@ -30,12 +30,12 @@ async function tx(ref, fn) {
   try {
     // Prime the transaction cache once via this listener instead of an extra get.
     await initial;
-    let failure;
+    let failure, written;
     const r = await ref.transaction(
       (value) => {
         failure = null;
         try {
-          return fn(value);
+          return (written = fn(value));
         } catch (e) {
           failure = e;
           return undefined;
@@ -47,7 +47,9 @@ async function tx(ref, fn) {
     // Returning undefined aborts through the SDK's normal promise path. Throwing
     // inside a rerun callback can escape exceptionGuard and strand the request.
     if (!r.committed) throw failure || Error("SAVE_NOT_COMMITTED");
-    return r.snapshot.val();
+    // Ver.6.45: the local practice DB (makeLocalDb) resolves {committed:true} without a snapshot. Return the value
+    // that was just committed there instead of reading r.snapshot (which threw and showed an error line in CPU practice).
+    return r.snapshot ? r.snapshot.val() : written === undefined ? null : JSON.parse(JSON.stringify(written));
   } finally {
     ref.off("value", listener);
   }

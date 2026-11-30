@@ -7555,6 +7555,11 @@ async function fetchRatings(accts) {
   }));
   return rt;
 }
+/* Ver.6.45: クラス大会・クラス協力レイドの部屋作成が permission_denied で失敗したときの案内。
+   端末やブラウザを変えると、見た目はログイン中でも、このブラウザとアカウントの紐づけ（logins）が無いことがある。
+   紐づけは名前と合言葉でのログインでしか作れない（合言葉は保存しない）ので、ログインし直しを案内する。通常の4桁ルームは紐づけ不要なので対象外。 */
+const ROOM_RELOGIN_RE = /permission[_ ]denied/i;
+const ROOM_RELOGIN_MSG = 'この端末・ブラウザでは、ログインし直しが必要です。いちどログアウトして、名前と合言葉でログインし直してから、もう一度ためしてください。';
 function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNavigate, onProfile, cpuOnly = false }) {
   const fb = useFbReady();
   // The rollout config belongs to Firebase, never to the CPU practice DBX.
@@ -7752,7 +7757,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       const c = String(randInt(1000, 9999));
       let res;
       try { res = await fref(`rooms/${c}/meta`).transaction(cur => { if (cur && cur.host !== FB.uid && cur.createdAt > fbNow() - BATTLE_ROOM_TTL) return; return { host: FB.uid, createdAt: TSV(), tour: !!tour, raid, ...(delegated?{delegatedAccount:acct.key}:{}), ...(fraid ? { fraid: true } : {}), acct: acct ? acct.key : '' }; }); }
-      catch (e) { setErr('部屋を作れませんでした（' + (e.code || e.message) + '）'); return; }
+      catch (e) { setErr((tour || raid) && ROOM_RELOGIN_RE.test(`${e.code || ''} ${e.message || ''}`) ? ROOM_RELOGIN_MSG : '部屋を作れませんでした（' + (e.code || e.message) + '）'); return; }
       if (res.committed) {
         if(delegated){try{await FB.db.ref(`games/factor/eventHostRooms/${acct.key}/${c}`).set({at:fbNow()});}catch(e){setErr('開催登録を保存できませんでした。再試行してください');return;}}
         await Promise.all(['players', 'state', 'claims', 'ev', 'live', 'result', 'ko', 'rd', 'tb', 'cheer', 'fx'].map(p => fref(`rooms/${c}/${p}`).remove().catch(() => {})));

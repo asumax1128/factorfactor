@@ -276,10 +276,13 @@ const mock = fs.readFileSync("tests/firebase-mock.js", "utf8").replace(
     );
     cpu.page.once("dialog", (dialog) => dialog.accept());
     await cpu.page.getByRole("button", { name: /退出/ }).first().click();
-    // new result screen: return to the lobby explicitly before random matching
+    // Ver.6.45: leaving the CPU practice now returns straight to the CPU settings, like leaving an online room
+    // (RoomB2App calls onLeave once the leave is recorded). Before, tx() threw on the local practice DB (no snapshot),
+    // onLeave was never called and the defeat result screen with 「CPUの設定にもどる」 appeared instead.
     await cpu.page
-      .getByRole("button", { name: "CPUの設定にもどる", exact: true })
-      .click();
+      .getByRole("button", { name: "CPUと練習スタート", exact: true })
+      .waitFor();
+    assert.equal(await cpu.page.locator(".or-room-error").count(), 0, "no error line after leaving");
     // CPU practice now lives under solo; the random match is reached from the online lobby
     await cpu.page.locator(".mobile-brand").click(); // the harness viewport is phone-width; the sidebar copy is hidden (and briefly unstyled while the stylesheet re-attaches)
     await cpu.page.locator(".action-card.online").click();

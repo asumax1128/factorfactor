@@ -2100,12 +2100,12 @@
         ref.on("value", listener, failed);
         try {
           await initial;
-          let failure;
+          let failure, written;
           const r = await ref.transaction(
             (value) => {
               failure = null;
               try {
-                return fn(value);
+                return written = fn(value);
               } catch (e) {
                 failure = e;
                 return void 0;
@@ -2115,7 +2115,7 @@
             false
           );
           if (!r.committed) throw failure || Error("SAVE_NOT_COMMITTED");
-          return r.snapshot.val();
+          return r.snapshot ? r.snapshot.val() : written === void 0 ? null : JSON.parse(JSON.stringify(written));
         } finally {
           ref.off("value", listener);
         }
