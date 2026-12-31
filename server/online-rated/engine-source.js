@@ -355,7 +355,7 @@ let BADGES = [
   // g：系統（同じ系統は一番上だけ名前の横に出す） r：めずらしさ（大きいほど先に出す） desc：取り方
   { id: 'first', g: 'first', r: 1, icon: '🌱', label: 'はじめの一歩', desc: '初めて勝つ', test: st => (st.w || 0) + (+st.sWins || 0) >= 1 },
   { id: 'lose50', g: 'lose', r: 2, icon: '🧱', label: '七転び八起き', desc: '負け50回（それでも続けた！）', test: st => (st.l || 0) + (+st.sLoss || 0) >= 50 },
-  { id: 'games100', g: 'games', r: 2, icon: '💯', label: '百戦錬磨', desc: '100戦する', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 100 },
+  { id: 'games100', g: 'games', r: 2, icon: '💯', label: '百戦錬磨', desc: '対戦・ゴースト戦・ソロ・今週のボスを合わせて通算100回プレイ', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 100 },
   { id: 'rival20', g: 'rival', r: 2, icon: '🤝', label: '永遠のライバル', desc: '同じ相手と20戦', test: st => Object.values(st.vs || {}).some(v => (v.w || 0) + (v.l || 0) + (v.d || 0) >= 20) },
   { id: 'wide10', g: 'wide', r: 1, icon: '🌏', label: '顔が広い', desc: '10人以上と対戦', test: st => Object.keys(st.vs || {}).length >= 10 },
   { id: 'dual', g: 'dual', r: 2, icon: '⚖️', label: '二刀流', desc: 'A・Bそれぞれで10勝', test: st => keptTitle(st, 'dual', s => ((s.A || {}).w || 0) >= 10 && ((s.B || {}).w || 0) >= 10) }, /* Ver.6.0 公開調整：新規取得を保留（既得はtkで保護） */
@@ -378,14 +378,14 @@ let BADGES = [
   { id: 'clutch', g: 'clutch', r: 3, icon: '🩸', label: 'ギリギリセーフ', desc: 'Bで体力5%以下になってから勝つ', test: st => (st.clutchWins || 0) >= 1 },
   { id: 'cancel500', g: 'cancel', r: 3, icon: '🛡️', label: '鉄壁の守り', desc: '攻撃を累計500回無効化', test: st => (st.cancelFull || 0) >= 500 || keptTitle(st, 'cancel500', s => (s.cancelTotal || 0) >= 500) },
   { id: 'ojama100', g: 'ojama', r: 3, icon: '💣', label: 'おじゃま職人', desc: 'おじゃまタイルを通算100枚送る', test: st => (st.ojSent || 0) >= 100 },
-  { id: 'sp50', g: 'sp', r: 3, icon: '✨', label: '必殺技マスター', desc: '必殺技を通算50回使う', test: st => (st.spUsed || 0) >= 50 },
+  { id: 'sp50', g: 'sp', r: 3, icon: '✨', label: '必殺技マスター', desc: 'FREEZEを通算50回発動（ゲージ100%で自動発動）', test: st => (st.spUsed || 0) >= 50 },
   { id: 'giant', g: 'giant', r: 4, icon: '🦸', label: 'ジャイアントキラー', desc: '自分よりレートが200以上高い相手に勝つ', test: st => (st.giantWins || 0) >= 1 },
   { id: 'survivor', g: 'survivor', r: 4, icon: '🏝️', label: 'ラストサバイバー', desc: '4人戦（B）で最後の1人まで生き残って勝つ', test: st => (st.survivors || 0) >= 1 },
   { id: 'shutout', g: 'shutout', r: 4, icon: '🥷', label: '完封', desc: 'Aで相手を0点にして勝つ', test: st => (st.shutouts || 0) >= 1 },
   { id: 'lv9', g: 'lv9', r: 4, icon: '🧠', label: 'Lv.9の壁', desc: 'Lv.9の問題を Perfect で正解', test: st => (st.lv9p || 0) >= 1 },
   { id: 'otetsuki100', g: 'otetsuki', r: 2, icon: '🐸', label: 'お手つき大王', desc: 'Aでお手つき通算100回', test: st => (st.otetsuki || 0) >= 100 },
   { id: 'handi', g: 'handi', r: 3, icon: '🎁', label: 'ハンデなんて関係ない', desc: 'ハンデ★★★を背負って勝つ', test: st => (st.handiSelf || 0) >= 1 || (() => { try { const K = typeof window !== 'undefined' && window.TitleKeepNext; if (K && K.isFrozen(st)) return K.keptIds(st).includes('handi'); } catch (e) {} return (st.handiWins || 0) >= 1; })() },
-  { id: 'games300', g: 'games', r: 4, icon: '🏯', label: '修行の道', desc: '300戦する', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 300 },
+  { id: 'games300', g: 'games', r: 4, icon: '🏯', label: '修行の道', desc: '対戦・ゴースト戦・ソロ・今週のボスを合わせて通算300回プレイ', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 300 },
   { id: 'master1600', g: 'master', r: 2, icon: '🌠', label: '期待の新星', desc: 'レート1600に到達', test: st => keptTitle(st, 'master1600', s => (s.maxRating || 0) >= 1600) }, /* Ver.6.0 公開調整：11月のレート制度再設計まで新規取得を保留（既得はtkで保護） */
   { id: 'master1900', g: 'master', r: 5, icon: '🐉', label: '伝説の因数分解師', desc: 'レート1900に到達', test: st => keptTitle(st, 'master1900', s => (s.maxRating || 0) >= 1900) }, /* Ver.6.0 公開調整：11月のレート制度再設計まで新規取得を保留（既得はtkで保護） */
   { id: 'combo30', g: 'combo', r: 4, icon: '🌋', label: 'コンボの神', desc: '1試合で30コンボ', test: st => (st.maxCombo || 0) >= 30 },
@@ -398,7 +398,7 @@ let BADGES = [
   { id: 'darkhorse', g: 'darkhorse', r: 5, icon: '🐴', label: 'ダークホース', desc: '大会開始時にクラス内レーティング11位以下で優勝', test: st => keptTitle(st, 'darkhorse', s => (s.darkHorse || 0) >= 1) },
   { id: 'daily7', g: 'daily', r: 2, icon: '📅', label: '皆勤賞', desc: '7日続けて対戦する', test: st => (st.maxDayStreak || 0) >= 7 },
   { id: 'daily30', g: 'daily', r: 4, icon: '🗓️', label: '継続は力なり', desc: '30日続けて対戦する', test: st => (st.maxDayStreak || 0) >= 30 },
-  { id: 'sp3', g: 'sp3', r: 3, icon: '💥', label: '必殺技三連発', desc: '1試合で必殺技を3回使う', test: st => (st.maxSpMatch || 0) >= 3 },
+  { id: 'sp3', g: 'sp3', r: 3, icon: '💥', label: '必殺技三連発', desc: '1試合でFREEZEを3回発動（ゲージ100%で自動発動）', test: st => (st.maxSpMatch || 0) >= 3 },
   { id: 'revenge', g: 'revenge', r: 2, icon: '⚔️', label: 'リベンジ成功', desc: '前の試合で負けた相手に勝つ', test: st => (st.revenges || 0) >= 1 },
   { id: 'calm', g: 'calm', r: 3, icon: '🧘', label: '冷静沈着', desc: 'Aでお手つき0のまま、6問以上取って勝つ', test: st => (st.calmWins || 0) >= 1 },
   { id: 'flawless', g: 'flawless', r: 3, icon: '💎', label: '無傷の勝利', desc: 'Bで攻撃を一度も受けずに勝つ', test: st => (st.flawlessWins || 0) >= 1 },

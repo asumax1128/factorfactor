@@ -18,6 +18,9 @@
 .tc-icon{font-size:26px;line-height:1.1}
 .tc-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:900 11px/1.3 var(--heading,BHeading,'Yu Gothic',sans-serif)}
 .tc-stars{font-size:9px;letter-spacing:-1px;color:var(--rc)}
+/* Ver.6.47: titles that cannot be newly earned now */
+.tc-card .tc-suspended{font-size:10px;font-weight:700;line-height:1.3;color:#ffd9a0;text-align:center}.tc-card .tc-suspended span{display:inline-block}
+.tc-sheet .tc-suspended{display:block;margin-top:4px;color:#ffd9a0}
 .tc-ribbon{position:absolute;top:-1px;right:-1px;padding:1px 6px;border-radius:0 9px 0 8px;background:var(--tc-gold);color:#2a1d00;font:900 9px/1.5 sans-serif}
 .tc-note{font-size:11px;color:var(--muted);margin:10px 0 0}
 /* 詳細：スマホは下からのシート、広い画面は中央 */

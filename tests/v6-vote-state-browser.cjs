@@ -72,7 +72,7 @@ async function open(b, ui, { voteEnd, onOperation } = {}) {
 }
 const status = (p) => p.locator(".om-status").innerText();
 const aBtn = (p) => p.getByRole("button", { name: "A：早い者勝ち", exact: true });
-const bBtn = (p) => p.getByRole("button", { name: "B：レース＋攻撃", exact: true });
+const bBtn = (p) => p.getByRole("button", { name: "B：得点レース＋攻撃（時間制）", exact: true });
 // the match really started (not cancelled): battle UI is up and no error is shown
 const started = async (p) => {
   await p.locator(".or-countdown,[data-online-ready]").first().waitFor({ timeout: 10000 });
@@ -120,7 +120,7 @@ const left = (p) => p.locator("[data-om=vote]").count();
       assert.equal(await bBtn(p).getAttribute("aria-pressed"), "true");
       assert.equal(await aBtn(p).getAttribute("aria-pressed"), "false");
       assert.equal(await p.locator("[data-selected=true]").count(), 1);
-      assert.match(await p.locator("[data-selected=true]").innerText(), /B：レース＋攻撃[\s\S]*投票済み/);
+      assert.match(await p.locator("[data-selected=true]").innerText(), /B：得点レース＋攻撃（時間制）[\s\S]*投票済み/);
       assert.equal(await left(p), 1, "still waiting on the rival: no premature start");
       assert.equal(await p.locator("[role=alert]").count(), 0);
       // rival votes the other mode -> both voted, mode decided by the unchanged tie rule, match starts

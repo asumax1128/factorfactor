@@ -121,7 +121,7 @@ async function play(browser, difficulty, mode, kind, origin = "quick") {
   assert(
     await p
       .getByRole("button", {
-        name: mode === "A" ? "A：早い者勝ち" : "B：レース＋攻撃",
+        name: mode === "A" ? "A：早い者勝ち" : "B：得点レース＋攻撃（時間制）",
         exact: true,
       })
       .isEnabled(),
@@ -129,7 +129,7 @@ async function play(browser, difficulty, mode, kind, origin = "quick") {
   );
   await p
     .getByRole("button", {
-      name: mode === "A" ? "A：早い者勝ち" : "B：レース＋攻撃",
+      name: mode === "A" ? "A：早い者勝ち" : "B：得点レース＋攻撃（時間制）",
       exact: true,
     })
     .click();
@@ -541,7 +541,7 @@ async function play(browser, difficulty, mode, kind, origin = "quick") {
         window.__onlineHelpers.BattleSurface = undefined;
       });
       await p
-        .getByRole("button", { name: "B：レース＋攻撃", exact: true })
+        .getByRole("button", { name: "B：得点レース＋攻撃（時間制）", exact: true })
         .click();
       await p.getByText(/対戦画面を読み込めませんでした/).waitFor();
       await p

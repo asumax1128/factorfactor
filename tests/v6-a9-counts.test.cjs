@@ -126,6 +126,6 @@ test("old holders: nothing is removed by any of these changes", () => {
   const old = { games: 320, w: 5, l: 60, A: { w: 15 }, B: { w: 14 }, maxRating: 1905, maxDayStreak: 30, tk: { v: 1, at: 1, ids: { dual: 1, rgold: 1, master1600: 1, master1700: 1, rmaster: 1, master1900: 1 } } };
   for (const id of ["games100", "games300", "first", "lose50", "daily7", "daily30", ...DEFERRED.filter((x) => x !== "dual50")]) assert.equal(has(old, id), true, id);
   const cat = JSON.parse(fs.readFileSync("src/title-catalog-next.json", "utf8")), list = Array.isArray(cat) ? cat : cat.titles;
-  assert.equal(list.find((x) => x.id === "games300").condition, "通算300戦");
+  assert.equal(list.find((x) => x.id === "games300").condition, "対戦・ゴースト戦・ソロ・今週のボスを合わせて通算300回プレイ");
   assert.equal(Keep.KEEP_IDS.includes("dual"), true);
 });

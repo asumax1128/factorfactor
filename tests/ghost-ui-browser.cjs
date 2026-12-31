@@ -123,7 +123,7 @@ const { chromium, context } = require("./browser-harness.cjs");
       await p.getByRole('heading',{name:'指名ゴースト対戦',exact:true}).waitFor();
       assert.equal(await p.getByRole('button',{name:/で相手を探す/}).count(),0);
       await p
-        .getByRole("button", { name: "B：レース＋攻撃", exact: true })
+        .getByRole("button", { name: "B：得点レース＋攻撃（時間制）", exact: true })
         .click();
       await p.locator("[data-btile]").first().waitFor();
       assert.equal(
