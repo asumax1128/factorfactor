@@ -33,13 +33,13 @@ test("wins100_ab adds room wins and Spark wins by method (C and ghost wins are n
 const line = (re) => { const m = html.split("\n").filter((l) => re.test(l)); return m; };
 const giantLine = line(/add\.giant250Wins = 1/)[0].trim().replace(/\/\/.*$/, "");
 const run250 = (ctx) => { const add = {}; vm.runInNewContext(giantLine, { add, RATING_INIT: 1500, jstDate: (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), fbNow: () => Date.now(), ...ctx }); return add; };
-test("giant250: a registered opponent who was 250+ above at the start and lost to me; 249, CPU/guests, losses and teammates do not count", () => {
-  const base = { foesR: ["b"], accts: { b: "kb" }, rel: () => "w", rt: { me: 1500, b: 1750 }, me: "me" };
+test("giant250: a registered opponent who was 250+ above at the start and lost to me; 249, CPU/guests and losses do not count", () => {
+  const base = { others: ["b"], accts: { b: "kb" }, rel: () => "w", rt: { me: 1500, b: 1750 }, me: "me" };
   assert.deepEqual(run250(base), { giant250Wins: 1 });
   assert.deepEqual(run250({ ...base, rt: { me: 1500, b: 1749 } }), {});
   assert.deepEqual(run250({ ...base, accts: {} }), {}, "no registered account (CPU / guest)");
   assert.deepEqual(run250({ ...base, rel: () => "l" }), {});
-  assert.deepEqual(run250({ ...base, foesR: [] }), {}, "teammates in C are not opponents");
+  assert.deepEqual(run250({ ...base, others: [] }), {}, "no opponents");
   assert.deepEqual(run250({ ...base, rt: { b: 1750 } }), { giant250Wins: 1 }, "my own start rating defaults to the initial rating");
   assert.equal(has({ giant250Wins: 1 }, "giant250"), true); assert.equal(has({ giantWins: 5 }, "giant250"), false);
 });
