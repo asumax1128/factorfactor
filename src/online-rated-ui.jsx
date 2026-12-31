@@ -272,7 +272,7 @@
               <p className="v7-hint">
                 {m.mode === "A"
                   ? "先に正解した人だけ得点 ・ まちがえると2秒お手つき"
-                  : m.daily ? "最後まで完走でクリア ・ 誤答があっても続けられます" : "コンボで攻撃 ・ ゲージ満タンで必殺技"}
+                  : m.daily ? "最後まで完走でクリア ・ 誤答があっても続けられます" : g.rules === "b2" ? "コンボで攻撃 ・ ゲージ100%でFREEZEが自動発動" : "コンボで攻撃 ・ ゲージ満タンで必殺技"}
               </p>
             </div>
             {g.rules === "b2" && <div className="or-b2-status bu-status" data-gauge-full={(self?.gauge || 0) >= 100 || undefined}><span className="bu-status-text">必殺ゲージ <b className="bu-gauge-num">{self?.gauge || 0}%</b> ・ お邪魔 <b data-warn={(self?.cur?.oj || 0) > 0 || undefined}>{self?.cur?.oj || 0}枚</b> ・ カウンター <b data-warn={!!self?.pending || undefined}>{self?.pending ? Math.max(0,(self.counterUntil-time)/1000).toFixed(1)+"秒" : "―"}</b></span><i className="bu-gauge" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, self?.gauge || 0)) + "%" }} /></i></div>}
@@ -558,7 +558,7 @@
             setError(
               e.message === "The operation was aborted."
                 ? "通信が遅れています。結果を確認してから再試行します。"
-                : e.message,
+                : root.ErrorTextNext.text(e, { where: "rated", permission: "LINKED_ACCOUNT_REQUIRED" }),
             );
           }
         } finally {
@@ -965,7 +965,7 @@
                       disabled={busy}
                       onClick={() => send({ type: "vote", matchId: m.id, mode })}
                     >
-                      {mode === "A" ? "A：早い者勝ち" : "B：レース＋攻撃"}
+                      {mode === "A" ? "A：早い者勝ち" : "B：得点レース＋攻撃（時間制）"}
                     </button>
                     {myVote === mode && (
                       <span className="om-mark" aria-hidden="true">✔ 投票済み</span>

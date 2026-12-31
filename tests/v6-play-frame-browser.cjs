@@ -63,7 +63,7 @@ async function startRated(b, mode, w, h) {
   await p.getByRole("button", { name: "すぐ遊ぶ（ランダム対戦）", exact: true }).click();
   await p.getByRole("button", { name: "イージーで相手を探す", exact: true }).click();
   await p.locator("[data-om=vote]").waitFor({ timeout: 20000 });
-  await p.getByRole("button", { name: mode === "A" ? "A：早い者勝ち" : "B：レース＋攻撃", exact: true }).click();
+  await p.getByRole("button", { name: mode === "A" ? "A：早い者勝ち" : "B：得点レース＋攻撃（時間制）", exact: true }).click();
   await p.waitForFunction(() => document.querySelector("[data-online-ready]")?.dataset.onlineReady === "true", null, { timeout: 20000 });
   return t;
 }

@@ -100,7 +100,7 @@ async function render(p, m, extra = {}) {
       await q.getByRole('button', { name: 'イージーで自分のゴーストと対戦', exact: true }).waitFor();
       await q.waitForFunction(() => [...document.querySelectorAll('button')].some((x) => x.textContent === 'イージーで自分のゴーストと対戦' && !x.disabled));
       await q.getByRole('button', { name: 'イージーで自分のゴーストと対戦', exact: true }).click();
-      await q.getByRole('button', { name: 'B：レース＋攻撃', exact: true }).click(); await q.locator('.or-countdown').waitFor();
+      await q.getByRole('button', { name: 'B：得点レース＋攻撃（時間制）', exact: true }).click(); await q.locator('.or-countdown').waitFor();
       await q.getByLabel('対戦開始', { exact: true }).waitFor(); await q.waitForFunction(() => document.querySelector('[data-online-ready]')?.dataset.onlineReady === 'true');
       q.once('dialog', (d) => d.accept()); await sleep(300);
       await q.getByRole('button', { name: '✕ 退出', exact: true }).click();

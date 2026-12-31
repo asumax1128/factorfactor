@@ -338,10 +338,16 @@
   .v7-btn-w { width: 100%; border: 1.5px solid #8EA0E0; background: rgba(11,20,48,.5); color: #E6ECFF; border-radius: 12px; padding: 12px; font-family: var(--v7-f-ui); font-weight: 900; font-size: 15px; }
   @media (prefers-reduced-motion: reduce) { .v7-open, .v7-cur.on::before, .v7-wipe, .v7-judge { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
   #boot-error {
-    display: none; font-family: ui-monospace, monospace; white-space: pre-wrap; word-break: break-word;
+    display: none; font-family: sans-serif; word-break: break-word;
     padding: 16px; background: #fff3f0; color: #7a1f10; border: 2px solid #e76f51;
-    margin: 16px; border-radius: 12px; font-size: 12px; line-height: 1.6;
+    margin: 16px; border-radius: 12px; font-size: 14px; line-height: 1.6;
   }
+  #boot-error strong { font-size: 17px; }
+  #boot-error p { margin: 8px 0; }
+  #boot-error button { background: #7a1f10; color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; min-height: 44px; font: inherit; font-weight: 700; cursor: pointer; }
+  #boot-error details { margin-top: 12px; font-size: 12px; }
+  #boot-error summary { cursor: pointer; padding: 6px 0; }
+  #boot-error pre { font-family: ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; max-height: 40vh; overflow: auto; }
 
   .combat-judge {pointer-events:none;}
   .combat-combo {position:absolute;right:12px;top:74px;z-index:32;pointer-events:none;font-family:var(--v7-f-fx);color:#FFD54A;text-shadow:0 0 12px #FFD54A88;font-weight:900;animation:combatCombo .55s ease-out;white-space:nowrap;text-align:center;}
@@ -838,7 +844,7 @@ function genL5() {
   return { factors: [f1, f2], poly: multiply(f1, f2) };
 }
 
-/* --- Lv.6 (22点)  cx² + (d+bc)x + bd = (x+b)(cx+d)   [基本・数値大]
+/* --- Lv.6 (20点)  cx² + (d+bc)x + bd = (x+b)(cx+d)   [基本・数値大]
    モデルはLv.5と同じだが、b・d の範囲を-9〜9まで広げ、
    |b|≥6 または |d|≥6 を必須にすることでLv.5とは重複しない
    「大きい数が混ざって計算が大変な問題」だけに絞っている。 --- */
@@ -854,7 +860,7 @@ function genL6() {
   return { factors: [f1, f2], poly: multiply(f1, f2) };
 }
 
-/* --- Lv.7 (20点)  a³x³ ± b³ = (ax ± b)(a²x² ∓ abx + b²)  ※複号同順
+/* --- Lv.7 (30点)  a³x³ ± b³ = (ax ± b)(a²x² ∓ abx + b²)  ※複号同順
    a, b は5以下の自然数で互いに素。 --- */
 function genL7() {
   let a, b;
@@ -869,7 +875,7 @@ function genL7() {
   return { factors: [linear, quad], poly: multiply(linear, quad) };
 }
 
-/* --- Lv.8 (30点)  acx² + (ad+bc)x + bd = (ax+b)(cx+d)   [発展・数値小]
+/* --- Lv.8 (40点)  acx² + (ad+bc)x + bd = (ax+b)(cx+d)   [発展・数値小]
    a, c は2〜4の自然数、b・d は0を除く-4〜4の整数。
    a と |b|、c と |d| がそれぞれ互いに素。
    (ax+b)(cx+d) と (cx+d)(ax+b) の重複は a<c、または a=c かつ b≤d で回避。 --- */
@@ -886,7 +892,7 @@ function genL8() {
   return { factors: [f1, f2], poly: multiply(f1, f2) };
 }
 
-/* --- Lv.9 (40点)  acx² + (ad+bc)x + bd = (ax+b)(cx+d)   [発展・数値大]
+/* --- Lv.9 (50点)  acx² + (ad+bc)x + bd = (ax+b)(cx+d)   [発展・数値大]
    a, c は2〜9の自然数、b・d は0を除く-9〜9の整数。
    a と |b|、c と |d| がそれぞれ互いに素。
    さらに a≥5、c≥5、|b|≥5、|d|≥5 のいずれかを必須にすることで
@@ -1392,7 +1398,7 @@ const REVERSE_STAGE_POINTS = 50;      // 配点は一律50点
    制限時間タイマーは廃止し、体力ゲージ(100%スタート)を採用。
    問題が表示されている間は毎秒1%ずつ自然減少し、0%でゲームオーバー。
    正解までの時間で6段階judgeし、判定に応じて体力を回復する。
-   ミス・時間切れ(15秒)は回復なしで、難易度に応じた体力を減らす。
+   ミス・時間切れ(20秒)は回復なしで、難易度に応じた体力を減らす。
    ============================================================ */
 const QUESTION_TIMEOUT_MS = 20000; // 1問20秒で時間切れ
 // 正解までの経過時間(ms) → 判定。境界値は「以内」なので <= で判定する。
@@ -2391,7 +2397,7 @@ function FactorHunt({ onBattle, onMode, acct, onLogout, initialMenu, rankingOnly
       const newCombo = combo + 1;
       soloMaxCombo.current = Math.max(soloMaxCombo.current, newCombo);
       const comboMult = 1 + combo * 0.1;
-      // 基本得点はレベルごとに設定(Lv.9のたすきがけ発展・大が最高の40点)
+      // 基本得点はレベルごとに設定(Lv.9のたすきがけ発展・大が最高の50点)
       const basePoint = LEVEL_POINTS[questionLevel] || 10;
       const gain = Math.round(basePoint * comboMult);
       // 音ゲー風6段階判定: 出題からの経過時間で判定し、体力を回復する
@@ -6372,7 +6378,7 @@ const BADGES = [
   // g：系統（同じ系統は一番上だけ名前の横に出す） r：めずらしさ（大きいほど先に出す） desc：取り方
   { id: 'first', g: 'first', r: 1, icon: '🌱', label: 'はじめの一歩', desc: '初めて勝つ', test: st => (st.w || 0) + (+st.sWins || 0) >= 1 },
   { id: 'lose50', g: 'lose', r: 2, icon: '🧱', label: '七転び八起き', desc: '負け50回（それでも続けた！）', test: st => (st.l || 0) + (+st.sLoss || 0) >= 50 },
-  { id: 'games100', g: 'games', r: 2, icon: '💯', label: '百戦錬磨', desc: '100戦する', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 100 },
+  { id: 'games100', g: 'games', r: 2, icon: '💯', label: '百戦錬磨', desc: '対戦・ゴースト戦・ソロ・今週のボスを合わせて通算100回プレイ', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 100 },
   { id: 'rival20', g: 'rival', r: 2, icon: '🤝', label: '永遠のライバル', desc: '同じ相手と20戦', test: st => Object.values(st.vs || {}).some(v => (v.w || 0) + (v.l || 0) + (v.d || 0) >= 20) },
   { id: 'wide10', g: 'wide', r: 1, icon: '🌏', label: '顔が広い', desc: '10人以上と対戦', test: st => Object.keys(st.vs || {}).length >= 10 },
   { id: 'dual', g: 'dual', r: 2, icon: '⚖️', label: '二刀流', desc: 'A・Bそれぞれで10勝', test: st => keptTitle(st, 'dual', s => ((s.A || {}).w || 0) >= 10 && ((s.B || {}).w || 0) >= 10) }, /* Ver.6.0 公開調整：新規取得を保留（既得はtkで保護） */
@@ -6395,14 +6401,14 @@ const BADGES = [
   { id: 'clutch', g: 'clutch', r: 3, icon: '🩸', label: 'ギリギリセーフ', desc: 'Bで体力5%以下になってから勝つ', test: st => (st.clutchWins || 0) >= 1 },
   { id: 'cancel500', g: 'cancel', r: 3, icon: '🛡️', label: '鉄壁の守り', desc: '攻撃を累計500回無効化', test: st => (st.cancelFull || 0) >= 500 || keptTitle(st, 'cancel500', s => (s.cancelTotal || 0) >= 500) },
   { id: 'ojama100', g: 'ojama', r: 3, icon: '💣', label: 'おじゃま職人', desc: 'おじゃまタイルを通算100枚送る', test: st => (st.ojSent || 0) >= 100 },
-  { id: 'sp50', g: 'sp', r: 3, icon: '✨', label: '必殺技マスター', desc: '必殺技を通算50回使う', test: st => (st.spUsed || 0) >= 50 },
+  { id: 'sp50', g: 'sp', r: 3, icon: '✨', label: '必殺技マスター', desc: 'FREEZEを通算50回発動（ゲージ100%で自動発動）', test: st => (st.spUsed || 0) >= 50 },
   { id: 'giant', g: 'giant', r: 4, icon: '🦸', label: 'ジャイアントキラー', desc: '自分よりレートが200以上高い相手に勝つ', test: st => (st.giantWins || 0) >= 1 },
   { id: 'survivor', g: 'survivor', r: 4, icon: '🏝️', label: 'ラストサバイバー', desc: '4人戦（B）で最後の1人まで生き残って勝つ', test: st => (st.survivors || 0) >= 1 },
   { id: 'shutout', g: 'shutout', r: 4, icon: '🥷', label: '完封', desc: 'Aで相手を0点にして勝つ', test: st => (st.shutouts || 0) >= 1 },
   { id: 'lv9', g: 'lv9', r: 4, icon: '🧠', label: 'Lv.9の壁', desc: 'Lv.9の問題を Perfect で正解', test: st => (st.lv9p || 0) >= 1 },
   { id: 'otetsuki100', g: 'otetsuki', r: 2, icon: '🐸', label: 'お手つき大王', desc: 'Aでお手つき通算100回', test: st => (st.otetsuki || 0) >= 100 },
   { id: 'handi', g: 'handi', r: 3, icon: '🎁', label: 'ハンデなんて関係ない', desc: 'ハンデ★★★を背負って勝つ', test: st => (st.handiSelf || 0) >= 1 || (() => { try { const K = typeof window !== 'undefined' && window.TitleKeepNext; if (K && K.isFrozen(st)) return K.keptIds(st).includes('handi'); } catch (e) {} return (st.handiWins || 0) >= 1; })() },
-  { id: 'games300', g: 'games', r: 4, icon: '🏯', label: '修行の道', desc: '300戦する', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 300 },
+  { id: 'games300', g: 'games', r: 4, icon: '🏯', label: '修行の道', desc: '対戦・ゴースト戦・ソロ・今週のボスを合わせて通算300回プレイ', test: st => (st.games || 0) + (+st.sg || 0) + (+st.gg || 0) + (+st.soloPlays || 0) + (+(st.wk || {}).runs || 0) >= 300 },
   { id: 'master1600', g: 'master', r: 2, icon: '🌠', label: '期待の新星', desc: 'レート1600に到達', test: st => keptTitle(st, 'master1600', s => (s.maxRating || 0) >= 1600) }, /* Ver.6.0 公開調整：11月のレート制度再設計まで新規取得を保留（既得はtkで保護） */
   { id: 'master1900', g: 'master', r: 5, icon: '🐉', label: '伝説の因数分解師', desc: 'レート1900に到達', test: st => keptTitle(st, 'master1900', s => (s.maxRating || 0) >= 1900) }, /* Ver.6.0 公開調整：11月のレート制度再設計まで新規取得を保留（既得はtkで保護） */
   { id: 'combo30', g: 'combo', r: 4, icon: '🌋', label: 'コンボの神', desc: '1試合で30コンボ', test: st => (st.maxCombo || 0) >= 30 },
@@ -6415,7 +6421,7 @@ const BADGES = [
   { id: 'darkhorse', g: 'darkhorse', r: 5, icon: '🐴', label: 'ダークホース', desc: '大会開始時にクラス内レーティング11位以下で優勝', test: st => keptTitle(st, 'darkhorse', s => (s.darkHorse || 0) >= 1) },
   { id: 'daily7', g: 'daily', r: 2, icon: '📅', label: '皆勤賞', desc: '7日続けて対戦する', test: st => (st.maxDayStreak || 0) >= 7 },
   { id: 'daily30', g: 'daily', r: 4, icon: '🗓️', label: '継続は力なり', desc: '30日続けて対戦する', test: st => (st.maxDayStreak || 0) >= 30 },
-  { id: 'sp3', g: 'sp3', r: 3, icon: '💥', label: '必殺技三連発', desc: '1試合で必殺技を3回使う', test: st => (st.maxSpMatch || 0) >= 3 },
+  { id: 'sp3', g: 'sp3', r: 3, icon: '💥', label: '必殺技三連発', desc: '1試合でFREEZEを3回発動（ゲージ100%で自動発動）', test: st => (st.maxSpMatch || 0) >= 3 },
   { id: 'revenge', g: 'revenge', r: 2, icon: '⚔️', label: 'リベンジ成功', desc: '前の試合で負けた相手に勝つ', test: st => (st.revenges || 0) >= 1 },
   { id: 'calm', g: 'calm', r: 3, icon: '🧘', label: '冷静沈着', desc: 'Aでお手つき0のまま、6問以上取って勝つ', test: st => (st.calmWins || 0) >= 1 },
   { id: 'flawless', g: 'flawless', r: 3, icon: '💎', label: '無傷の勝利', desc: 'Bで攻撃を一度も受けずに勝つ', test: st => (st.flawlessWins || 0) >= 1 },
@@ -7558,6 +7564,8 @@ async function fetchRatings(accts) {
 /* Ver.6.45: クラス大会・クラス協力レイドの部屋作成が permission_denied で失敗したときの案内。
    端末やブラウザを変えると、見た目はログイン中でも、このブラウザとアカウントの紐づけ（logins）が無いことがある。
    紐づけは名前と合言葉でのログインでしか作れない（合言葉は保存しない）ので、ログインし直しを案内する。通常の4桁ルームは紐づけ不要なので対象外。 */
+// Ver.6.47: エラーコード→日本語の案内は src/error-text-next.cjs の表に一本化（元のコードはコンソールに残す）
+const roomErrText = (e, where) => window.ErrorTextNext ? window.ErrorTextNext.text(e, { where }) : '通信を確認して、もう一度ためしてください。';
 const ROOM_RELOGIN_RE = /permission[_ ]denied/i;
 const ROOM_RELOGIN_MSG = 'この端末・ブラウザでは、ログインし直しが必要です。いちどログアウトして、名前と合言葉でログインし直してから、もう一度ためしてください。';
 function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNavigate, onProfile, cpuOnly = false }) {
@@ -7757,7 +7765,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       const c = String(randInt(1000, 9999));
       let res;
       try { res = await fref(`rooms/${c}/meta`).transaction(cur => { if (cur && cur.host !== FB.uid && cur.createdAt > fbNow() - BATTLE_ROOM_TTL) return; return { host: FB.uid, createdAt: TSV(), tour: !!tour, raid, ...(delegated?{delegatedAccount:acct.key}:{}), ...(fraid ? { fraid: true } : {}), acct: acct ? acct.key : '' }; }); }
-      catch (e) { setErr((tour || raid) && ROOM_RELOGIN_RE.test(`${e.code || ''} ${e.message || ''}`) ? ROOM_RELOGIN_MSG : '部屋を作れませんでした（' + (e.code || e.message) + '）'); return; }
+      catch (e) { if (!tour && !raid) { setErr('部屋を作れませんでした。' + roomErrText(e, 'create-room')); return; } setErr(ROOM_RELOGIN_RE.test(`${e.code || ''} ${e.message || ''}`) ? ROOM_RELOGIN_MSG : '部屋を作れませんでした（' + (e.code || e.message) + '）'); return; }
       if (res.committed) {
         if(delegated){try{await FB.db.ref(`games/factor/eventHostRooms/${acct.key}/${c}`).set({at:fbNow()});}catch(e){setErr('開催登録を保存できませんでした。再試行してください');return;}}
         await Promise.all(['players', 'state', 'claims', 'ev', 'live', 'result', 'ko', 'rd', 'tb', 'cheer', 'fx'].map(p => fref(`rooms/${c}/${p}`).remove().catch(() => {})));
@@ -7773,7 +7781,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     if (!/^\d{4}$/.test(c)) { setErr('4桁の数字を入れてください'); return false; }
     let m, pl, st;
     try { m = (await fref(`rooms/${c}/meta`).get()).val(); pl = (await fref(`rooms/${c}/players`).get()).val() || {}; st = (await fref(`rooms/${c}/state`).get()).val() || {}; }
-    catch (e) { setErr('接続できませんでした（' + (e.code || e.message) + '）'); return false; }
+    catch (e) { setErr('接続できませんでした。' + roomErrText(e, 'join-room')); return false; }
     if (!m || m.createdAt < fbNow() - BATTLE_ROOM_TTL || st.phase === 'closed') { setErr('その部屋は見つかりません'); return false; }
     if (!asSpectator && st.mode === 'C' && !FEATURES.cMode) { setErr('C方式（2対2）はVer.6.0では利用できません。この部屋には参加できません（観戦のみ可能です）'); return false; }
     const host = m.host === FB.uid;
@@ -8518,7 +8526,7 @@ function TeacherArea({ fb, acct, onCreate, onDash }) {
   return (<>{openTour}
     <div className="rounded-xl p-2" style={{ background: COLORS.paperDark }}>
       {!acct ? <p className="text-[11px] font-bold" style={{ color: COLORS.inkSoft }}>先生用の機能は、タイトル画面でアカウントにログインしてから使えます。</p> : (<>
-        <p className="text-[11px] font-bold mb-1" style={{ color: COLORS.inkSoft }}>先生用の合言葉を入力すると、このアカウント（{acct.name}）でクラス大会・クラス協力レイドを開けるようになります（一度だけ）。</p>
+        <p className="text-[11px] font-bold mb-1" style={{ color: COLORS.inkSoft }}>先生用の合言葉を入力すると、このアカウント（{acct.name}）でクラス協力レイドを開けるようになります（一度だけ）。クラス大会は、合言葉がなくてもログインしていれば開けます。</p>
         <div className="flex gap-2">
           <input value={pass} onChange={e => setPass(e.target.value)} type="password" placeholder="先生用の合言葉" className="flex-1 min-w-0 rounded-xl px-3 py-2 font-bold" style={{ background: COLORS.paper, color: COLORS.ink, border: `2px solid ${COLORS.sky}55`, fontSize: '16px' }} />
           <button disabled={busy || !pass} onClick={async () => { setBusy(true); setMsg(''); const r = await unlockTeacher(acct, pass); setBusy(false); if (r.ok) { setIsT(true); FX.band('👩‍🏫 先生モード解除！', { color: '#2a9d8f', ms: 1500 }); } else setMsg(r.msg); }} className="rounded-xl px-4 font-black shadow" style={{ background: '#2a9d8f', color: '#fff', ...bFont }}>解除</button>
@@ -8831,9 +8839,9 @@ function PlayerView({ name, st, nameOf, me, acctKey, onClose, hideLegacyRating =
             {box('Perfect', `${st.perfects || 0}回`, '#c99a00')}{box('逆転勝ち', `${st.comebacks || 0}回`)}{box('大会優勝', `${st.tourWins || 0}回`, COLORS.coral)}
           </div>
           <div className="flex gap-2 mb-3">
-            {box('最速の正解', st.bestMs != null ? `${(st.bestMs / 1000).toFixed(2)}秒` : '−')}{box('最大コンボ', st.maxCombo || 0)}{box('必殺技使用率', st.bGames ? `${Math.round(100 * (st.spGames || 0) / st.bGames)}%` : '−', null, `B方式${st.bGames || 0}戦中${st.spGames || 0}戦・通算${st.spUsed || 0}回`)}
+            {box('最速の正解', st.bestMs != null ? `${(st.bestMs / 1000).toFixed(2)}秒` : '−')}{box('最大コンボ', st.maxCombo || 0)}{box('FREEZE発動率', st.bGames ? `${Math.round(100 * (st.spGames || 0) / st.bGames)}%` : '−', null, `B方式${st.bGames || 0}戦中${st.spGames || 0}戦・通算${st.spUsed || 0}回`)}
           </div>
-          {modeLine('A', 'A 早い者勝ち')}{modeLine('B', 'B レース＋攻撃')}
+          {modeLine('A', 'A 早い者勝ち')}{modeLine('B', 'B 得点レース＋攻撃（時間制）')}
           {(st.ghostW || st.ghostL || st.ghostD) ? <div className="flex justify-between text-sm py-1" style={{ borderBottom: `1px solid ${COLORS.paperDark}` }}><span className="font-bold" style={{ color: '#5b3fd6' }}>👻 ゴーストの戦績</span><span className="font-bold" style={{ color: COLORS.inkSoft }}>{st.ghostW || 0}勝{st.ghostL || 0}敗{st.ghostD ? `${st.ghostD}分` : ''}</span></div> : null}
           {!hideLegacyRating && <>
           <div className="text-[11px] font-black mt-2 mb-0.5" style={{ color: COLORS.inkSoft }}>🗓 シーズンの記録</div>
@@ -9669,10 +9677,11 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
         : acct ? <Card className="mb-3">
           <div className="text-xs font-black" style={{ color: COLORS.inkSoft }}>🏅 {acct.name} のせいせき</div>
           {rec && rec.dr != null && <div className="font-black text-lg" style={{ color: COLORS.sky, ...bFont }}>
-            レート {Math.round(rec.before != null ? rec.before : RATING_INIT)} → <CountUp from={rec.before != null ? rec.before : RATING_INIT} to={(rec.before != null ? rec.before : RATING_INIT) + rec.dr} ms={1400} delay={400} />
+            <div className="text-[11px] font-bold" data-room-rating-note style={{ color: COLORS.inkSoft }}>ルーム用の旧レート（順位表のレーティングとは別で、順位には反映されません）</div>
+            旧レート {Math.round(rec.before != null ? rec.before : RATING_INIT)} → <CountUp from={rec.before != null ? rec.before : RATING_INIT} to={(rec.before != null ? rec.before : RATING_INIT) + rec.dr} ms={1400} delay={400} />
             <span className="text-sm ml-1" style={{ color: rec.dr >= 0 ? COLORS.leafDeep : COLORS.coral }}>（{rec.dr >= 0 ? '+' : ''}{RatingDisplay.format(rec.dr)}）</span>
             {Object.values(state.handi || {}).some(h => h > 0) && <span className="text-[10px] ml-1" style={{ color: COLORS.inkSoft }}>ハンデありのため半分</span>}
-            {rec.dr < 0 && <div className="text-[10px] font-bold" style={{ color: COLORS.inkSoft }}>はじめの10戦は、レートの下がり方が半分になります</div>}
+            {rec.dr < 0 && <div className="text-[10px] font-bold" style={{ color: COLORS.inkSoft }}>はじめの10戦は、旧レートの下がり方が半分になります</div>}
             {(() => { const after = (rec.before != null ? rec.before : RATING_INIT) + rec.dr, k = rankOf(after); return (
               <div className="text-xs font-black mt-1 flex items-center gap-1 flex-wrap" style={{ color: COLORS.inkSoft }}>
                 <RankPill r={after} size={12} />
@@ -9682,7 +9691,7 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
           </div>}
           {rec && rec.perfects > 0 && <div className="text-xs font-bold" style={{ color: '#c99a00' }}>この試合の Perfect：{rec.perfects}回</div>}
         </Card>
-        : <p className="text-center text-[11px] font-bold mb-3" style={{ color: '#AAB6E0' }}>名前と合言葉を登録すると、勝敗・レーティング・称号が記録されます</p>}
+        : <p className="text-center text-[11px] font-bold mb-3" style={{ color: '#AAB6E0' }}>名前と合言葉を登録すると、勝敗・称号などが記録されます</p>}
   </>);
   const notesBlock = (<>
         {state.ghost && <div className="mt-1 text-xs font-black" style={{ color: '#B9A8FF' }}>👻 {state.ghost} の戦い方をコピーしたゴーストとの対戦{outcome === 'w' ? ' ・ 本人にも勝てるかも！' : ''}</div>}
@@ -9955,7 +9964,7 @@ function TourLobby({ code, isHost, spectator, players, state, me, onRule, onStar
     </Card>}
     <Card className="mb-4">
       <div className="text-xs font-black mb-2" style={{ color: COLORS.inkSoft }}>試合の方式（全試合 1 vs 1）{isHost ? '' : '（ホストが決めます）'}</div>
-      <Seg disabled={!isHost} items={[['A', BATTLE_MODES.A.label, BATTLE_MODES.A.color], ['B', BATTLE_MODES.B.label, BATTLE_MODES.B.color]]} cur={mode} onPick={v => onRule({ mode: v })} />
+      <Seg disabled={!isHost} items={[['A', BATTLE_MODES.A.label, BATTLE_MODES.A.color], ['B', 'B：得点レース＋攻撃（時間制）', BATTLE_MODES.B.color]]} cur={mode} onPick={v => onRule({ mode: v })} />
       <div className="text-xs font-black mt-3 mb-2" style={{ color: COLORS.inkSoft }}>難易度</div>
       <Seg disabled={!isHost} items={BATTLE_DIFFS.map(d => [d, `${DIFFICULTY_CONFIG[d].label}（${DIFFICULTY_CONFIG[d].clearCount}問）`, DIFFICULTY_CONFIG[d].color])} cur={diff} onPick={v => onRule({ diff: v })} />
       <div className="text-xs font-black mt-3 mb-2" style={{ color: COLORS.inkSoft }}>大会の形式</div>
@@ -10322,8 +10331,19 @@ root.render(<AppRoot />);
     var el = document.getElementById('boot-error');
     if (!el) return;
     el.style.display = 'block';
-    el.textContent = '\u26A0\uFE0F ' + title + '\n\n' + detail +
-      '\n\n(このメッセージのスクリーンショットを共有してもらえれば、原因を特定できます)';
+    // Ver.6.47: まず「再読み込み」を案内し、技術的な内容（スタック）は折りたたみの中へ
+    var add = function (parent, tag, text) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; };
+    el.textContent = '';
+    el.setAttribute('role', 'alert');
+    add(el, 'strong', '\u26A0\uFE0F ページを再読み込みしてください');
+    add(el, 'p', 'うまく動かないところがありました。再読み込みしても直らないときは、通信環境を確認するか、先生に伝えてください。');
+    var reload = add(el, 'button', '再読み込みする');
+    reload.type = 'button';
+    reload.onclick = function () { location.reload(); };
+    var more = document.createElement('details');
+    add(more, 'summary', 'くわしい内容（先生・開発者向け）');
+    add(more, 'pre', title + '\n\n' + detail);
+    el.appendChild(more);
   }
 
   window.addEventListener('error', function (e) {
@@ -10356,6 +10376,7 @@ root.render(<AppRoot />);
     var statusEl = document.getElementById('boot-status');
     if (statusEl) statusEl.style.display = 'none';
   } catch (err) {
+    console.error(err);
     showBootError('起動時にエラーが発生しました', (err && err.stack) ? err.stack : String(err));
   }
 })();

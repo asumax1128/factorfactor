@@ -38,6 +38,10 @@ const RARITY=['','ふつう','まあまあ','めずらしい','レア','とく�
 // ★4・★5の条件公開：前段階（同じ指標でしきい値が上がる称号）を取得すると次の条件を公開する。ここに無い★4・★5は独立型（取得まで？？？）。
 export const TITLE_PREREQ={streak30:['streak10'],streak50:['streak30'],giant250:['giant'],master1700:['master1600'],master1900:['master1700'],easy_master:['easy_adept'],normal_master:['normal_adept'],dual_master:['easy_master','normal_master'],perfect300:['perfect100'],perfect500:['perfect300'],perfect1000:['perfect500'],combo30:['combo20'],miracle:['clutch'],alllv:['lv9'],tour3:['tour1'],tour10:['tour3'],wkace5:['wkace'],wkone2:['wkone'],wkst10:['wkst5'],wkk10:['wkk5'],wkdex6:['wkdex3'],cancel2000:['cancel500'],dual50:['dual'],nomiss10:['nomiss'],daily30:['daily7'],ghost_up2:['ghost_up1']};
 const condVisible=(t,earnedMap)=>t.stars<=3||!!earnedMap[t.id]||(TITLE_PREREQ[t.id]||[]).every(x=>!!earnedMap[x])&&!!TITLE_PREREQ[t.id];
+// Ver.6.47 (owner decision): titles that cannot be newly earned now. index.html keeps them for their holders only (keptTitle without a live
+// condition, or `() => false`), and tour_streak2 has no judge. Display only: this list never takes part in earning, showing or equipping a title.
+export const SUSPENDED_TITLES=Object.freeze(['dual','dual50','rgold','master1600','master1700','master1900','rmaster','darkhorse','tour_streak2']);
+const SUSPENDED_NOTE='現在は取得できません',isSuspended=(id,earned)=>!earned&&SUSPENDED_TITLES.includes(id);
 function TitleDetail({t,earnedMap={},earned,equipped,iconOf,equip,readOnly,onClose,onScene,hidden}){
  const ref=React.useRef(null);
  React.useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();return()=>{try{d&&d.open&&d.close()}catch(e){}}},[]);
@@ -49,7 +53,7 @@ function TitleDetail({t,earnedMap={},earned,equipped,iconOf,equip,readOnly,onClo
    <h4>{name}</h4>
    <p className="tc-sheet-stars" aria-label={`${stars}つ星`}><span data-rarity={stars}>{'★'.repeat(stars)}</span> <small>{RARITY[stars]}</small></p>
    <p className="tc-sheet-state" data-state={earned?'earned':'locked'}>{earned?(earned.at?`取得済み ・ ${new Date(earned.at).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'})+(earned.dateWasUnknown?'（確認日・取得日不明）':'')}`:'取得済み ・ 取得日未記録'):'未取得'}{equipped===id?' ・ 装備中':''}</p>
-   <dl><dt>取得条件</dt><dd>{cond||'？？？'}</dd>{!isHidden&&<><dt>分類</dt><dd>{t.category}</dd></>}</dl>
+   <dl><dt>取得条件</dt><dd>{cond||'？？？'}{!isHidden&&isSuspended(t.id,earned)&&<strong className="tc-suspended" data-title-suspended>{SUSPENDED_NOTE}</strong>}</dd>{!isHidden&&<><dt>分類</dt><dd>{t.category}</dd></>}</dl>
    {!readOnly&&equip&&earned&&<TitleEquipControl equip={equip} id={id} name={name} earned={true}/>}
    {!readOnly&&equip&&!earned&&<p className="tc-sheet-note">未取得のため装備できません</p>}
    {isHidden&&earned&&<button type="button" className="tc-sheet-sub" onClick={onScene}>獲得演出を再視聴</button>}
@@ -71,11 +75,12 @@ export function TitleInventory({earnedIds=[],flags=[],equipped,accountKey,muted=
  const shown=catalog.titles.filter(t=>filter==='all'||(filter==='earned')===!!state.earned[t.id]);
  const openT=open==='__hidden'?null:catalog.titles.find(t=>t.id===open);
  const card=(t,earned,hidden)=>{const id=hidden?catalog.hidden.id:t.id,name=hidden?catalog.hidden.name:t.name,stars=hidden?5:t.stars;
-  return <li key={id}><button type="button" className="tc-card" data-title-id={id} data-state={earned?'earned':'locked'} data-rarity={stars} data-equipped={equipped===id?'true':'false'} aria-label={`${name}、${stars}つ星、${earned?'取得済み':'未取得'}${equipped===id?'、装備中':''}`} onClick={()=>setOpen(hidden?'__hidden':id)}>
+  return <li key={id}><button type="button" className="tc-card" data-title-id={id} data-state={earned?'earned':'locked'} data-rarity={stars} data-equipped={equipped===id?'true':'false'} aria-label={`${name}、${stars}つ星、${earned?'取得済み':'未取得'}${isSuspended(id,earned)?'、'+SUSPENDED_NOTE:''}${equipped===id?'、装備中':''}`} onClick={()=>setOpen(hidden?'__hidden':id)}>
    {equipped===id&&<span className="tc-ribbon" data-equipped>装備中</span>}
    <span className="tc-icon" aria-hidden="true">{earned?iconOf(id):'🔒'}</span>
    <strong className="tc-name">{name}</strong>
    <span className="tc-stars" aria-hidden="true">{'★'.repeat(stars)}</span>
+   {isSuspended(id,earned)&&<span className="tc-suspended" data-title-suspended><span>現在は</span><span>取得できません</span></span>}
   </button></li>};
  return <section className="next-title-inventory tc" data-title-inventory>
   <header className="tc-head"><h3>称号・実績</h3><p className="tc-count" data-title-count><b>{got}</b> / {total}<span>　達成率 {pct}%</span></p><div className="tc-bar" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={got} aria-label="称号の獲得数"><i style={{width:pct+'%'}}/></div></header>

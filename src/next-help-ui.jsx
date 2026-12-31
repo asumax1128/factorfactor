@@ -34,7 +34,7 @@ export function Help({tiers,difficulties,missPenalty,timeoutExtra,questionMs,aLo
    <ol className="hg-strip" aria-label="操作の流れ" data-guide-strip><li><b>1</b>式を見る</li><li><b>2</b>正しい2枚を探す</li><li><b>3</b>ドラッグして離す</li><li><b>4</b>合体！</li></ol>
    <ol className="hg-flow">
     <li><Shot name="s1-board" marks={[['式',1],['タイル1',2],['タイル2',2]]}/><div><h3><b>1</b>上の式を見る</h3><h3><b>2</b>下のタイルから正しい2枚を探す</h3><p>タイルはイージー{difficulties.easy.tileCount}枚、ノーマル{difficulties.normal.tileCount}枚、ハード{difficulties.hard.tileCount}枚。</p></div></li>
-    <li><Shot name="s1-drag" marks={[['押さえる',3],['ここで離す',3,'drop']]}/><div><h3><b>3</b>1枚を押さえたまま、もう1枚までドラッグして離す</h3><p>押さえたタイルは金色の枠になり、指まで線が伸びます。2枚を別々にタップするだけでは答えになりません。</p></div></li>
+    <li><Shot name="s1-drag" marks={[['押さえる',3],['ここで離す',3,'drop']]}/><div><h3><b>3</b>1枚を押さえたまま、もう1枚までドラッグして離す</h3><p>押さえたタイルが指についてきて、元の場所には点線の枠が残ります。いま離すと組になる相手のタイルは緑に光ります（正解の合図ではありません）。2枚を別々にタップするだけでは答えになりません。</p></div></li>
     <li><Shot name="s1-correct"/><div><h3><b>4</b>正解すると2枚が合体！</h3><p>2枚が水色に光り、式に吸いこまれて次の問題へ。</p></div></li>
     <li className="hg-miss"><Shot name="s1-miss"/><div><h3><b>×</b>まちがえると</h3><p>2枚が赤くなって「Bad」。HPが減り、コンボが途切れて次の問題に進みます。</p></div></li>
    </ol>
@@ -102,14 +102,14 @@ export function Help({tiers,difficulties,missPenalty,timeoutExtra,questionMs,aLo
 
   <Step id="boss" n={7} title="今週のボス" lead="みんなのダメージを合わせて、1週間でボスを倒そう。">
    <div className="hg-two"><div className="hg-bossart"><Art name="art-boss"/><p className="hg-note">ボスの例：因数ドラゴン</p></div>
-    <ul className="hg-bullets"><li>月曜日に新しいボスが登場</li><li>1回の出撃は60秒</li><li><strong>アタッカー</strong>でダメージを与えるか、<strong>サポーター</strong>でみんなのダメージを上げる</li><li>弱点タイムはダメージ2倍。反撃の予告が出たら正解して身を守ろう</li><li>倒すと、ダメージを与えた全員に討伐報酬。参加したボスの記念きせかえも解放</li></ul></div>
+    <ul className="hg-bullets"><li>月曜日に新しいボスが登場</li><li>1回の出撃は60秒（「ロングラン」の週は90秒）</li><li><strong>アタッカー</strong>でダメージを与えるか、<strong>サポーター</strong>でみんなのダメージを上げる</li><li>弱点タイムはダメージ2倍。反撃の予告が出たら正解して身を守ろう</li><li>倒すと、ダメージを与えた全員に討伐報酬。参加したボスの記念きせかえも解放</li></ul></div>
    <Shot name="s7-weekly" note="今週のボスの出撃画面"/>
    <Play onClick={()=>go('raidw')}>今週のボスへ</Play>
   </Step>
 
   <Step id="growth" n={8} title="成長とやりこみ" lead="遊ぶほど記録が増えて、レベルと称号が育つ。">
    <div className="hg-two"><Shot name="s8-profile" note="プロフィール"/>
-    <ul className="hg-bullets"><li><strong>レーティング</strong>：イージー・ノーマル別。対戦の勝敗で上下し、ランク帯が決まります。毎月新しいシーズン。</li><li><strong>EXPとレベル</strong>：ソロ・対戦などで経験値がたまり、レベルが上がります。</li><li><strong>称号</strong>：条件を満たすと取得し、名前の上に飾れます（未公開の条件は？？？）。</li><li><strong>きせかえ</strong>：タイル・背景・エフェクトを着せかえ。レベルやランク、ボス討伐などで解放。</li><li><strong>ランキング</strong>：「順位」タブからソロ・レーティング。</li></ul></div>
+    <ul className="hg-bullets"><li><strong>レーティング</strong>：イージー・ノーマル別。「すぐ遊ぶ」（ランダム対戦）の勝敗で上下し、ランク帯が決まります。毎月新しいシーズン。4桁ルームとクラス大会の勝敗は、このレーティングに反映されません。</li><li><strong>EXPとレベル</strong>：ソロ・対戦などで経験値がたまり、レベルが上がります。</li><li><strong>称号</strong>：条件を満たすと取得し、名前の上に飾れます（未公開の条件は？？？）。</li><li><strong>きせかえ</strong>：タイル・背景・エフェクトを着せかえ。レベルやランク、ボス討伐などで解放。</li><li><strong>ランキング</strong>：「順位」タブからソロ・レーティング。</li></ul></div>
    <Shot name="s8-ranking" note="ランキング（順位タブ）"/>
    <div className="hg-actions"><Play onClick={()=>go('profile')}>プロフィールへ</Play><Play onClick={()=>go('rankings')}>ランキングへ</Play></div>
   </Step>

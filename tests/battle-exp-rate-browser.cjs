@@ -60,6 +60,7 @@ async function play(b, html) {
     }
     const strip = ({ hostText, errors, ...x }) => x;
     assert.deepEqual(strip(after), strip(before), "EXP, rating and the match result are exactly as before");
+    assert.match(after.hostText, /ルーム用の旧レート（順位表のレーティングとは別/); assert.doesNotMatch(after.hostText, /(?<!旧)レート \d/, "Ver.6.47: the room rating is always called the old one");
     const gain = after.host.exp - 500;
     assert(gain >= 30 && gain <= 40, "the host's EXP is the win base 30 plus at most 10 for Perfects, no bounty: " + gain);
     console.log(`PASS same room match on the previous and the current page: identical EXP (+${gain} / +${after.guest.exp - 700}), rating (${before.host.rating} / ${before.guest.rating}), results and streaks; no bounty bonus or record`);
