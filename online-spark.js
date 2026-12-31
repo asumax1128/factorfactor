@@ -956,11 +956,11 @@
               m.members.map((x) => x.uid),
               m.seed,
               now + 3800,
-              m.rulesVersion === 2 ? { rules: "b2", duration: m.duration || 90 } : {}
+              { rules: "b2", duration: m.duration || 90 }
             );
           }
         } else if (m.phase === "play" && now >= m.game.startAt) {
-          if (!["heartbeat", "answer", "special"].includes(cmd.type))
+          if (!["heartbeat", "answer"].includes(cmd.type))
             throw Error("INVALID_COMMAND");
           if (cmd.type !== "heartbeat") {
             if (!Number.isSafeInteger(cmd.seq) || cmd.seq < 1)
@@ -1156,7 +1156,7 @@
         return m.rng / 4294967296;
       }
       function advance(raw, now) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c;
         const m = C.copy(raw), bot = "_ghost", gp = m.opponent.profile;
         if (m.phase !== "play" || now < m.game.startAt) return m;
         for (let count = 0; count < 100 && !m.game.result; count++) {
@@ -1208,29 +1208,11 @@
             { type: "answer", question: v.question, tiles: pool[0] || good[0] },
             Math.max(m.game.time, m.cpu.at)
           );
-          if (m.mode === "B" && m.game.rules !== "b2" && m.usesSpecial && !m.game.result) {
-            const s = m.game.states[bot];
-            if (s.sp >= 6 && !m.specialAt)
-              m.specialAt = m.game.time + Math.round(600 + random(m) * 1500);
-          }
           m.cpu.at = m.game.time + Math.round(
             gp.t["L" + v.level] * (0.6 + random(m) * 0.8) * 1e3 * (correct ? 1 : 0.4)
           );
           if (m.mode === "A" && !correct)
             m.cpu.at += Math.max(0, (m.game.locks[bot] || 0) - m.game.time);
-        }
-        if (m.mode === "B" && m.game.rules !== "b2" && m.specialAt && m.specialAt <= now && !m.game.result) {
-          const s = m.game.states[bot];
-          m.game = E.step(
-            m.game,
-            bot,
-            {
-              type: "special",
-              kind: s.hp < 40 ? "heal" : ((_d = s.pend) == null ? void 0 : _d.length) ? "shield" : "big"
-            },
-            Math.max(m.game.time, m.specialAt)
-          );
-          delete m.specialAt;
         }
         if (!m.game.result)
           m.game = E.step(
@@ -2236,7 +2218,6 @@
         learning = async () => {
         },
         random = Math.random,
-        modernB = true,
         storage = typeof sessionStorage !== "undefined" ? sessionStorage : null,
         queueStorage = typeof localStorage !== "undefined" ? localStorage : null
       }) {
@@ -2780,8 +2761,7 @@
                 normal: p.normal,
                 badges: p.badges || {}
               }
-            },
-            usesSpecial: Math.random() < opponent.profile.sp
+            }
           };
           await tx(db.ref(ghostRoot), (u) => {
             var _a, _b;
@@ -2969,12 +2949,12 @@
                   [playUid, "_ghost"],
                   n.seed,
                   ts + 3800,
-                  modernB ? { rules: "b2", duration: 90 } : {}
+                  { rules: "b2", duration: 90 }
                 );
               }
             } else if (!beforeStart) {
               n = G.advance(n, ts);
-              if (!n.game.result && ["answer", "special"].includes(command.type)) {
+              if (!n.game.result && command.type === "answer") {
                 if (!Number.isSafeInteger(command.seq) || command.seq < 1)
                   throw Error("INVALID_SEQUENCE");
                 if (command.seq > (n.game.seq[playUid] || 0)) {
@@ -3199,7 +3179,7 @@
               matches: { [raw.id]: copy(raw) },
               settlements: {}
             };
-            if (raw.phase === "vote" && modernB) {
+            if (raw.phase === "vote") {
               model.matches[raw.id].rulesVersion = 2;
               model.matches[raw.id].duration = 90;
             }

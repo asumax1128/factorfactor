@@ -171,9 +171,6 @@
 .or-stat-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 .or-progress {display:flex;gap:3px;}
 .or-progress i {flex:1;height:8px;border-radius:2px;}
-.or-special {display:flex;gap:4px;align-items:center;}
-.or-special span {font-size:10px;color:#AAB6E0;white-space:nowrap;}
-.or-special button {flex:1;padding:4px 2px;min-width:0;min-height:36px;font-size:11px;}
 .or-playing .or-connection {margin:0;font-size:10px;line-height:1.2;color:#AAB6E0;}
 .or-countdown {position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:900 100px var(--v7-f-fx);color:#FFD54A;text-shadow:0 4px 0 #0B1430;background:#111e4388;z-index:20;}
 .or-playing .v7-target {min-height:0;flex-shrink:0;}
@@ -220,13 +217,11 @@
 @media(max-height:660px){.or-feedback{height:24px;gap:10px;}.or-feedback .or-timing{font-size:22px;}.or-playing .v7-poly{font-size:clamp(1.4rem,4.5vh,2.4rem);}.or-playing .or-opponent{padding:4px 6px;}.or-playing .v7-target{padding:5px 8px 10px;}}
 .or-new-title{animation:or-victory .6s ease-out;}
 @media(prefers-reduced-motion:reduce){.or-new-title{animation:none;}}
-@media(max-height:660px){.or-special button{min-height:28px;}.or-feedback{height:22px;}.or-playing .v7-st{padding:2px 4px;}.or-playing .v7-main .v7-hint{font-size:9px;line-height:1;}.or-playing .or-connection{font-size:9px;line-height:1;}}
+@media(max-height:660px){.or-feedback{height:22px;}.or-playing .v7-st{padding:2px 4px;}.or-playing .v7-main .v7-hint{font-size:9px;line-height:1;}.or-playing .or-connection{font-size:9px;line-height:1;}}
 .or-menu h3:not(.or-playing h3){font-weight:900;font-size:18px;}
 .or-menu .or-name{color:#1d2633!important;}
 .or-app.or-playing button{font-size:12px;}
-.or-app.or-playing .or-special button{font-size:10px;white-space:nowrap;padding:2px 3px;min-height:28px;}
 .or-app.or-playing .v7-bar-btn{background:#0B1430;color:#C9D3F5;}
-.or-shield-status{position:absolute;right:6px;top:-7px;color:white;background:#457b9d;border-radius:8px;padding:1px 5px;font-size:10px;}
 .or-feedback .combat-combo-high{font-size:20px!important;}
 .or-feedback .combat-combo-fever{font-size:22px!important;}
 .or-app.or-menu section>.or-difficulty{border:2px solid var(--difficulty-color);border-top-width:6px;background:white;color:#1d2633;text-align:left;padding:14px 16px;font-size:18px;}
@@ -239,7 +234,7 @@
 .or-app h2, .or-app h3, .or-app button:not([data-btile]), .or-app .or-new-title {
   font-family:var(--v7-f-ui); font-weight:900;
 }
-.or-app .or-intrusion, .or-app .or-opponent, .or-app .or-connection, .or-app .or-special {
+.or-app .or-intrusion, .or-app .or-opponent, .or-app .or-connection {
   font-family:var(--v7-f-ui); font-weight:700;
 }
 .or-app .or-rule, .or-app .or-ranking, .or-app .or-version {font-weight:700;}

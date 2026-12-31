@@ -1,4 +1,4 @@
-// Legacy in-flight B v1/manual-special regression. New timed B2 is covered by v524 tests.
+// Rated / ghost play by touch: A (15 questions) and the timed B. (Ver.6.48: the old manual-special B fixture was removed with old B.)
 const assert = require("node:assert/strict"),
   fs = require("node:fs");
 const { chromium, context, pair, sleep } = require("./browser-harness.cjs");
@@ -30,7 +30,7 @@ async function open(
   };
   const t = await context(browser, {
     tree,
-    assetOverrides: { "/online-rated-ui.js": ui,"/online-spark.js": fs.readFileSync("online-spark.js","utf8")+"\n(()=>{const c=window.OnlineSpark.create;window.OnlineSpark.create=o=>c({...o,modernB:false});})();" },
+    assetOverrides: { "/online-rated-ui.js": ui },
   });
   await t.page
     .getByRole("button", { name: "オンライン対戦（ロビー）", exact: true })
@@ -287,7 +287,6 @@ async function play(browser, difficulty, mode, kind, origin = "quick") {
     firstQuestion,
     { timeout: 10000 },
   );
-  let usedSpecial = false;
   for (let n = 0; n < 45; n++) {
     const state = await p.evaluate(() => window.__onlineState);
     if (state.match.phase === "settled") break;
@@ -312,25 +311,6 @@ async function play(browser, difficulty, mode, kind, origin = "quick") {
         el?.dataset.poly === JSON.stringify(g.poly)
       );
     });
-    if (
-      mode === "B" &&
-      !usedSpecial &&
-      (await p.locator('[data-sp="heal"]').isEnabled())
-    ) {
-      await p.locator('[data-sp="heal"]').click();
-      await p.waitForFunction(
-        (n) => window.__onlineState.match.game?.acceptedSeq > n,
-        before.game.acceptedSeq,
-      );
-      const after = await p.evaluate(() => window.__onlineState.match);
-      assert.equal(
-        after.game.live[after.selfUid].sp,
-        0,
-        "special must consume the full meter exactly once",
-      );
-      usedSpecial = true;
-      continue;
-    }
     if (mode === "B" && n === 0) {
       await touchPair(p, false, false);
       await p.waitForFunction(

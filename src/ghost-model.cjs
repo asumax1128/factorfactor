@@ -206,11 +206,6 @@ function advance(raw, now) {
       { type: "answer", question: v.question, tiles: pool[0] || good[0] },
       Math.max(m.game.time, m.cpu.at),
     );
-    if (m.mode === "B" && m.game.rules!=='b2' && m.usesSpecial && !m.game.result) {
-      const s = m.game.states[bot];
-      if (s.sp >= 6 && !m.specialAt)
-        m.specialAt = m.game.time + Math.round(600 + random(m) * 1500);
-    }
     // A mistake keeps the question, after the standard lock re-think at 40% speed.
     m.cpu.at =
       m.game.time +
@@ -222,19 +217,6 @@ function advance(raw, now) {
       );
     if (m.mode === "A" && !correct)
       m.cpu.at += Math.max(0, (m.game.locks[bot] || 0) - m.game.time);
-  }
-  if (m.mode === "B" && m.game.rules!=='b2' && m.specialAt && m.specialAt <= now && !m.game.result) {
-    const s = m.game.states[bot];
-    m.game = E.step(
-      m.game,
-      bot,
-      {
-        type: "special",
-        kind: s.hp < 40 ? "heal" : s.pend?.length ? "shield" : "big",
-      },
-      Math.max(m.game.time, m.specialAt),
-    );
-    delete m.specialAt;
   }
   if (!m.game.result)
     m.game = E.step(

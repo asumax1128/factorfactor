@@ -207,7 +207,7 @@ test("EASY 1501 and NORMAL three matches; titles independent and retained", () =
   });
   assert(C.badges(1500, 1500, C.badges(1820, 1820)).dual_master);
 });
-test("server B engine full game, pending attack, correct answers, duplicate submission and outcome", () => {
+test("server B (timed, the only B since Ver.6.48) full game, correct answers, duplicate submission and outcome", () => {
   let x = match(base()),
     id = x.matchId;
   for (const k of ["a", "b"])
@@ -242,6 +242,18 @@ test("server B engine full game, pending attack, correct answers, duplicate subm
     assert.deepEqual(x.state.players, one.players);
     t += 1000;
   }
+  const played = x.state.matches[id].game;
+  assert.equal(played.rules, "b2", "a B vote always starts the timed B, with or without rulesVersion");
+  assert.equal(played.states.ua.c, 15);
+  assert.throws(
+    () => go(x.state, "a", { type: "special", kind: "big", matchId: id, seq: 16 }, t),
+    /INVALID_COMMAND/,
+    "the old manual special is no longer a command",
+  );
+  if (!played.result)
+    for (const k of ["a", "b"])
+      if (x.state.matches[id].phase !== "settled")
+        x = go(x.state, k, { type: "heartbeat", matchId: id }, played.endAt);
   assert.equal(x.state.matches[id].phase, "settled");
   assert.equal(x.state.matches[id].game.result.winner, "ua");
   assert.equal(x.state.players.aa.easy.games, 1);

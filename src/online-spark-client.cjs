@@ -82,7 +82,6 @@ function create({
   bot = () => ({ name: "CPU", rt: 1500 }),
   learning = async () => {},
   random = Math.random,
-  modernB = true,
   storage = typeof sessionStorage !== "undefined" ? sessionStorage : null,
   queueStorage = typeof localStorage !== "undefined" ? localStorage : null,
 }) {
@@ -660,7 +659,6 @@ function create({
           badges: p.badges || {},
         },
       },
-      usesSpecial: Math.random() < opponent.profile.sp,
     };
     await tx(db.ref(ghostRoot), (u) => {
       u ||= {};
@@ -867,12 +865,12 @@ function create({
             [playUid, "_ghost"],
             n.seed,
             ts + 3800,
-            modernB ? { rules:'b2',duration:90 } : {},
+            { rules:'b2',duration:90 },
           );
         }
       } else if (!beforeStart) {
         n = G.advance(n, ts);
-        if (!n.game.result && ["answer", "special"].includes(command.type)) {
+        if (!n.game.result && command.type === "answer") {
           if (!Number.isSafeInteger(command.seq) || command.seq < 1)
             throw Error("INVALID_SEQUENCE");
           if (command.seq > (n.game.seq[playUid] || 0)) {
@@ -1132,7 +1130,7 @@ function create({
         matches: { [raw.id]: copy(raw) },
         settlements: {},
       };
-      if(raw.phase==='vote'&&modernB) {model.matches[raw.id].rulesVersion=2;model.matches[raw.id].duration=90;}
+      if(raw.phase==='vote') {model.matches[raw.id].rulesVersion=2;model.matches[raw.id].duration=90;}
       const ts =
         raw.phase === "play" && now() < raw.game.startAt
           ? now()

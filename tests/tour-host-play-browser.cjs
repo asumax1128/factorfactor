@@ -2,7 +2,7 @@
 // Mock RTDB (rules are checked separately in tests/tour-open-host-emulator.cjs). The opponent is a scripted player.
 //  1. A general (non-teacher) account opens a tournament from the lobby: no delegation, no eventHostRooms write.
 //  2. "自分も参加する": the host is in the entry list and the count, and plays its own match as a participant:
-//     A (BattleGame) and tournament B2 (RoomB2App) opened from the real UI, old B (unversioned, BattleGame) from a
+//     A (BattleGame) and tournament B2 (RoomB2App) opened from the real UI, an unversioned old-B tournament (removed in Ver.6.48: notice only) from a
 //     seeded running tournament. After the match the host returns to the bracket, decides the champion and the
 //     champion record (tourWins) is saved once, like a participant's.
 //  3. "運営だけ" (default): the host is not in the entry list, never enters a match, the bracket works as before.
@@ -103,7 +103,7 @@ async function finishAsChampion(t, p, tree, code) {
       assert.deepEqual(t.errors, []); await t.ctx.close();
       console.log("PASS tournament B2: playing host plays its own match (RoomB2App), the coordinator keeps running, returns to the bracket, champion, tourWins once");
     }
-    // ---------- 2c. old B (unversioned, running tournament): the host plays ----------
+    // ---------- 2c. an unversioned B tournament (old B, removed in Ver.6.48): a safe notice, no match, no write ----------
     {
       const code = "6303", m = { a: HOST, b: "p2", gid: "oldb-final", seed: "oldb", startAt: Date.now() + 1500 };
       const tree = base(); tree.games.factor.rooms = { [code]: { meta: { host: HOST, acct: "gen", tour: true, createdAt: Date.now() },
@@ -113,16 +113,15 @@ async function finishAsChampion(t, p, tree, code) {
       await p.locator(".action-card.online").click();
       await p.getByPlaceholder("部屋コード4桁").fill(code);
       await p.getByRole("button", { name: "参加", exact: true }).click();
-      await p.locator("[data-btile]").first().waitFor({ timeout: 25000 });
-      await sleep(4000);
-      await drag(p);
-      // the opponent is knocked out → the host is the last survivor
-      await set(p, `games/factor/rooms/${code}/ko/${m.gid}/p2`, { at: Date.now() });
-      await p.getByRole("button", { name: /大会の表にもどる/ }).waitFor({ timeout: 25000 });
-      assert.equal(tree.games.factor.rooms[code].result[m.gid].winner, HOST);
-      await finishAsChampion(t, p, tree, code);
+      await p.locator("[data-retired-mode]").waitFor({ timeout: 25000 });
+      await sleep(2500);
+      assert.equal(await p.locator("[data-btile]").count(), 0, "no old-B board is started");
+      assert.equal(t.writes.filter((w) => /\/(result|ko|live|claims|ev|b2)\//.test(w.path)).length, 0, "no match write");
+      assert.equal(t.writes.filter((w) => /accounts\/gen\/stats/.test(w.path)).length, 0, "no record write");
+      await p.getByRole("button", { name: "もどる", exact: true }).click();
+      await p.getByPlaceholder("部屋コード4桁").waitFor();
       assert.deepEqual(t.errors, []); await t.ctx.close();
-      console.log("PASS old B: playing host plays its own match (BattleGame), returns to the bracket, champion, tourWins once");
+      console.log("PASS unversioned old-B tournament: safe notice, no board, no match/record write, back to the lobby");
     }
   } finally { await b.close(); }
 })().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -284,11 +284,11 @@ function transition(state, actor, cmd, now, entropy) {
         m.members.map((x) => x.uid),
         m.seed,
         now + 3800,
-        m.rulesVersion === 2 ? {rules:'b2',duration:m.duration||90} : {},
+        {rules:'b2',duration:m.duration||90},
       );
     }
   } else if (m.phase === "play" && now >= m.game.startAt) {
-    if (!["heartbeat", "answer", "special"].includes(cmd.type))
+    if (!["heartbeat", "answer"].includes(cmd.type))
       throw Error("INVALID_COMMAND");
     if (cmd.type !== "heartbeat") {
       if (!Number.isSafeInteger(cmd.seq) || cmd.seq < 1)

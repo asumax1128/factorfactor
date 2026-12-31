@@ -74,7 +74,6 @@
       setMuted,
       disabled,
       onMatch,
-      onSpecial,
       onLeave,
       feedback,
       extraControls,
@@ -108,12 +107,6 @@
             p = e.payload;
           if (e.type === "incoming" && mine)
             H.CombatFX.fly(oppEl, selfEl, "#FF5C5C");
-          if (e.type === "hit") H.CombatFX.hit(el, p?.dmg || 0);
-          if (e.type === "blocked") H.CombatFX.ring(el, "#8FB8FF");
-          if (e.type === "special" && p === "heal")
-            H.CombatFX.ring(el, "#8BE38F");
-          if (e.type === "special" && p === "shield")
-            H.CombatFX.ring(el, "#8FB8FF");
         }
       }, [g.visualEvents, m.selfUid]);
       useEffect(() => {
@@ -168,9 +161,6 @@
                   {m.mode === "B" ? (
                     <div data-online-self="1" style={{ position: "relative" }}>
                       <H.HpBar v7 hp={self?.hp ?? 100} height={22} />
-                      {self?.shield && (
-                        <span className="or-shield-status">🛡 防御中</span>
-                      )}
                     </div>
                   ) : (
                     <small>{score}点</small>
@@ -200,7 +190,7 @@
                 )}
                 {H.v7Stat(
                   m.mode === "A" ? "相手" : "SOLVED",
-                  m.mode === "A" ? opponent || 0 : g.rules === "b2" ? `${self?.c || 0}問` : `${self?.c || 0}/${N}`,
+                  m.mode === "A" ? opponent || 0 : `${self?.c || 0}問`,
                   "#FFB59C",
                 )}
                 {H.v7Stat("COMBO", combo)}
@@ -223,23 +213,6 @@
                   />
                 ))}
               </div>
-              {m.mode === "B" && g.rules !== "b2" && !m.daily && (
-                <div className="or-special">
-                  <span>
-                    必殺 {self?.sp || 0}/{H.SP_MAX}
-                  </span>
-                  {Object.entries(H.SP_INFO).map(([kind, info]) => (
-                    <button
-                      key={kind}
-                      data-sp={kind}
-                      disabled={disabled || ready || (self?.sp || 0) < H.SP_MAX}
-                      onClick={() => onSpecial(kind)}
-                    >
-                      {info.label}
-                    </button>
-                  ))}
-                </div>
-              )}
               {extraControls}
             </div>
             <div className="v7-main" inert={counting || frozen ? "" : undefined} aria-hidden={counting || frozen || undefined}>
@@ -272,7 +245,7 @@
               <p className="v7-hint">
                 {m.mode === "A"
                   ? "先に正解した人だけ得点 ・ まちがえると2秒お手つき"
-                  : m.daily ? "最後まで完走でクリア ・ 誤答があっても続けられます" : g.rules === "b2" ? "コンボで攻撃 ・ ゲージ100%でFREEZEが自動発動" : "コンボで攻撃 ・ ゲージ満タンで必殺技"}
+                  : m.daily ? "最後まで完走でクリア ・ 誤答があっても続けられます" : "コンボで攻撃 ・ ゲージ100%でFREEZEが自動発動"}
               </p>
             </div>
             {g.rules === "b2" && <div className="or-b2-status bu-status" data-gauge-full={(self?.gauge || 0) >= 100 || undefined}><span className="bu-status-text">必殺ゲージ <b className="bu-gauge-num">{self?.gauge || 0}%</b> ・ お邪魔 <b data-warn={(self?.cur?.oj || 0) > 0 || undefined}>{self?.cur?.oj || 0}枚</b> ・ カウンター <b data-warn={!!self?.pending || undefined}>{self?.pending ? Math.max(0,(self.counterUntil-time)/1000).toFixed(1)+"秒" : "―"}</b></span><i className="bu-gauge" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, self?.gauge || 0)) + "%" }} /></i></div>}
@@ -1006,14 +979,6 @@
                 setMuted={setMuted}
                 disabled={busy || !!error}
                 onMatch={answer}
-                onSpecial={(kind) =>
-                  send({
-                    type: "special",
-                    matchId: m.id,
-                    kind,
-                    seq: ++seq.current,
-                  })
-                }
                 onLeave={() => {
                   if (
                     time < m.gameStartAt ||

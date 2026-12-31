@@ -145,7 +145,6 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
     let learningCalls = 0;
     const make = (u) =>
       Spark.create({
-        modernB:false, // Retain the 15-question v5.17 measurement fixture; B2 is timed.
         db: measured(u.db),
         uid: u.uid,
         account: { key: u.key, name: u.key === "aa" ? "A" : "B" },
@@ -350,12 +349,16 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         assert.equal(mine.match.gameStartAt, other.match.gameStartAt);
         clock = mine.match.gameStartAt + 100;
         let count = 0;
-        while (count < 15 && mine.match.phase !== "settled") {
-          clock =
-            Math.max(
-              clock,
-              Math.max(mine.match.game.startAt, mine.match.game.readyAt || 0),
-            ) + 100;
+        // The timed B orders inputs by the emulator's server stamps, so its part runs in real time (5 answers are enough).
+        const realTime = async () => { const at = Math.max(mine.match.gameStartAt, mine.match.game.startAt, mine.match.game.readyAt || 0) + 150; await new Promise((r) => setTimeout(r, Math.max(0, at - Date.now()))); clock = Date.now(); };
+        while (count < (mode === "B" ? 5 : 15) && mine.match.phase !== "settled") {
+          if (mode === "B") await realTime();
+          else
+            clock =
+              Math.max(
+                clock,
+                Math.max(mine.match.game.startAt, mine.match.game.readyAt || 0),
+              ) + 100;
           await b.client.request({ type: "heartbeat", matchId: mid });
           mine = await a.client.request({ type: "heartbeat", matchId: mid });
           if (mine.match.phase === "settled") break;
@@ -383,20 +386,34 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
           mine = await a.client.request(cmd);
           count++;
           const replay = await a.client.request(cmd);
+          const scores = (m) => (mode === "A" ? m.game?.live : Object.fromEntries(Object.entries(m.game.live).map(([u, l]) => [u, [l.score, l.c]]))); // (the timed B's HP falls with time)
           assert.deepEqual(
-            replay.match.game?.live,
-            mine.match.game?.live,
+            scores(replay.match),
+            scores(mine.match),
             "replay cannot change score",
           );
           if (mine.match.phase !== "settled") {
-            clock = Math.max(clock, mine.match.game.readyAt || 0) + 500;
+            if (mode === "B") await new Promise((r) => setTimeout(r, 500)), (clock = Date.now());
+            else clock = Math.max(clock, mine.match.game.readyAt || 0) + 500;
             mine = await a.client.request({ type: "heartbeat", matchId: mid });
           }
         }
         if (mode === "A") assert.equal(count, 15);
-        else assert(count > 0);
+        else {
+          assert.equal(count, 5);
+          assert.equal(mine.match.game.live[a.uid].c, 5, "all five answers of the timed B counted once");
+          clock = Date.now();
+        }
         if (mine.match.phase !== "settled")
           mine = await a.client.request({ type: "leave", matchId: mid });
+        // The timed B stores a leave as an input; the next heartbeat of either client processes it.
+        for (let i = 0; mode === "B" && i < 10 && mine.match.phase !== "settled"; i++) {
+          await new Promise((r) => setTimeout(r, 300));
+          clock = Date.now();
+          await b.client.request({ type: "heartbeat", matchId: mid });
+          mine = await a.client.request({ type: "heartbeat", matchId: mid });
+        }
+        assert.equal(mine.match.phase, "settled");
         other = await b.client.request({ type: "status", matchId: mid });
         assert.deepEqual(mine.match.receipt, other.match.receipt);
         if (mode === "A") {

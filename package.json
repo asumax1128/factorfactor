@@ -16,6 +16,7 @@
     "test:online-playability": "node tests/online-playability-browser.cjs",
     "test:online-presentation": "node --test tests/combat-events-v514.test.cjs && node tests/online-ui-v514.cjs",
     "test:v6-c-hidden": "node tests/v6-c-hidden-browser.cjs",
+    "test:a-cpu-practice": "node tests/a-cpu-practice-browser.cjs",
     "test:title-client": "node --test tests/title-client-next.test.cjs && node tests/title-client-browser.cjs",
     "test:ranking-ui": "node tests/ranking-ui-browser.cjs && node tests/ranking-hub-browser.cjs",
     "test:v6-title-equip": "node --test tests/title-equip-next.test.cjs tests/title-display-next.test.cjs && node tests/v6-title-equip-browser.cjs && node tests/v525-nick-compat-browser.cjs",
