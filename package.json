@@ -29,7 +29,7 @@
     "test:ui-font": "node tests/ui-font-v515.cjs",
     "test:online-latency": "node --test tests/online-state-order.test.cjs && node tests/online-latency-browser.cjs",
     "test:chromebook": "node tests/chromebook-browser.cjs",
-    "test:rating-history": "node --test tests/rating-history.test.cjs && node tests/rating-history-browser.cjs",
+    "test:rating-history": "node --test tests/rating-history.test.cjs tests/wardrobe-unlock.test.cjs && node tests/rating-history-browser.cjs && node tests/wardrobe-unlock-browser.cjs",
     "test:rating-display": "node --test tests/rating-display.test.cjs && node tests/rating-display-browser.cjs",
     "test:online-improvements": "node --test tests/online-improvements.test.cjs && node tests/battle-countdown-browser.cjs && node tests/master-effect-browser.cjs && node tests/online-improvements-browser.cjs && npm run test:next-board-visibility && npm run test:next-home && npm run test:next-results && npm run test:local-b2 && npm run test:next-spectator",
     "test:online-v524": "node --test tests/b2.test.cjs tests/daily-model.test.cjs tests/hyper-top10.test.cjs && node tests/v524-browser.cjs",

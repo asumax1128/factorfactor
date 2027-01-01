@@ -3662,9 +3662,11 @@ function useRatingHistoryProfile(account) {
   // Never reuse the previous student's snapshot while the next read is pending.
   return snapshot.account === account ? snapshot.profile : undefined;
 }
-function skinInfo(st, exp) {
+// best = 新旧プロフィールの歴代最高（RatingHistory.highest）。旧側だけの従来の判定と比べ、高い方のランク帯を使う（解放が減ることはない。Ver.6.51）
+function skinInfo(st, exp, best = null) {
   st = st || {};
-  return { lv: levelOf(exp != null ? exp : st.exp || 0).lv, rank: rankOf(Math.max(st.maxRating || RATING_INIT, st.seasonMax || 0)).i, badges: badgesOf(st).length, boss: (st.wk && st.wk.boss) || {}, shards: (st.wk && st.wk.shards) || 0 };
+  const rank = Math.max(rankOf(Math.max(st.maxRating || RATING_INIT, st.seasonMax || 0)).i, best === null ? 0 : rankOf(best).i);
+  return { lv: levelOf(exp != null ? exp : st.exp || 0).lv, rank, badges: badgesOf(st).length, boss: (st.wk && st.wk.boss) || {}, shards: (st.wk && st.wk.shards) || 0 };
 }
 function useSkin() { const [, set] = useState(0); useEffect(() => { const f = () => set(x => x + 1); SKINBUS.add(f); return () => SKINBUS.delete(f); }, []); return SKIN; }
 function Wardrobe({ acct, st, exp, onClose, appearance }) {
@@ -3679,8 +3681,8 @@ function Wardrobe({ acct, st, exp, onClose, appearance }) {
   const historicalProfile = useRatingHistoryProfile(isReal(acct) ? acct.key : null);
   const masterReached = RatingHistory.master(historicalProfile, st, RANKS[5].min);
   const [tab, setTab] = useState('tile');
-  const info = skinInfo(st, exp);
-  // Master tile/effect share historical rank proof. Other cosmetic conditions stay intact.
+  const info = skinInfo(st, exp, RatingHistory.highest(historicalProfile, st));
+  // Every rank item reads the same historical peak; the master pair also accepts its permanent badge / equipped item.
   const available = x => skinOpen(x.need, info) || ((tab === 'tile' || tab === 'fx') && x.id === 'master' && (masterReached || (tab === 'fx' && st?.skin?.fx === 'master')));
   const list = tab === 'tile' ? SKIN_TILES : tab === 'bg' ? SKIN_BGS : SKIN_FX;
   const cur = SKIN[tab] || list[0].id;
