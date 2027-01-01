@@ -1,2 +1,2 @@
 /* Generated from version.json. */
-window.FactorVersion = Object.freeze({"major":6,"minor":47,"number":"6.47","label":"Ver. 6.47"});
+window.FactorVersion = Object.freeze({"major":6,"minor":48,"number":"6.48","label":"Ver. 6.48"});

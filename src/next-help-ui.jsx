@@ -82,7 +82,6 @@ export function Help({tiers,difficulties,missPenalty,timeoutExtra,questionMs,aLo
     <p>2コンボで1枚、3コンボで2枚、4コンボ以降は3枚のお邪魔を送ります。お邪魔はイージー最大{B2.cap('easy')}枚・ノーマル最大{B2.cap('normal')}枚まで盤面に加わり、正解に使えない偽カードです。お邪魔が多いほど、正解時の加算が大きくなります。問題開始時に配置されたお邪魔の枚数に応じて、通常得点にイージーは1枚10%・2枚30%・3枚60%・4枚100%・5枚150%・6枚210%、ノーマルは1枚20%・2枚60%・3枚120%を加算します。到着した攻撃は3秒間、今回の正解で発生した攻撃と相殺できます。</p>
     <p>2コンボ目からレベル×3%のゲージを獲得。100%でFREEZEが自動発動し、相手の式・カードと操作を3秒遮蔽します。コンボは次の問題が操作可能になってから10秒以内に正解すると継続します。観戦応援は1回10pt、1人3回。30ptで次問のお邪魔1枚を除去し、試合全体で最大3枚です。</p>
     <ul className="hg-levels">{Object.entries(B2.POINTS).map(([lv,n])=><li key={lv}>Lv.{lv}：{n}点</li>)}</ul>
-    {window.FXF_FEATURES?.cMode&&<p>C方式：4人・2対2のチーム戦です。HPはチームで共有します。</p>}
    </details>
    <div className="hg-sub"><h3>対戦の入口（「対戦」タブ）</h3><ul className="hg-bullets"><li><strong>すぐ遊ぶ</strong>：ランダムレーティング対戦。マッチング後にA・新B方式を選びます。</li><li><strong>4桁ルーム</strong>：部屋を作ったあと、ホストが方式を選びます。友だちは4桁のコードで参加・観戦できます。</li></ul></div>
    <Play onClick={()=>go('battle')}>対戦画面へ</Play>

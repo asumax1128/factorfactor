@@ -11,7 +11,7 @@ const Babel = require("@babel/standalone");
 const PIN_BASE = "5f599f49c6aed811ea85805e01d92647988e9e41"; // Ver.6.11
 const PROTECTED = {
   math: "gcd randInt randSign randNonZero factorKey toCoeffs multiply polyEqual formatLinear formatQuadraticFactor formatFactorTile formatPoly coprime genL1 genL2 genL3 genL4 genL5 genL6 genL7 genL8 genL9 getLevelWeights pickLevelForQuestion flipSign shiftConst foreignFactor genDummies buildBoard getJudgment buildReverseQuestion patternOf pairOf drillProblems hashSeed mulberry32 withSeed makeBank answerOf problemForA towerModProb towerSimProb",
-  battle: "addOjama attackFor scoreA createBEngine bTarget BattleBoard GameA GameB BattleGame",
+  battle: "addOjama attackFor scoreA createBEngine bTarget BattleBoard GameA BattleGame",
   online: "rankOf ratingDelta matchOutcome openMatch recordMatch b2PendRaw b2PendWrite b2PendLoad b2PendAdd b2PendDrop b2Confirm swissStandings swissPair flushOnlineLearn fetchRatings pickGhost makeBotProfile CpuBots",
   weekly: "weekKey weeklyInfo raidSchedule raidCalc chestRoll ensureWeekMeta settleWeek RaidPlay useBossGim",
   save: "levelOf addExp migrateGuest migrateGuestExtra applyLearn flushLearn statsTx keepFreezeOnLogin holdRetiredCounters acctKey acctLogin loadLS saveLS unlockTeacher fbStart makeLocalDb",
@@ -74,13 +74,21 @@ assert.equal(new Set(names).size, names.length, "protected list has duplicates")
 //                    fields bountyGot / bountyLost of the result record, the bounty band, and bty={...} handed to VsCutIn
 //    LINES_REMOVED below proves it mechanically: removing exactly those pieces (each occurring once in the function) from the
 //    Ver.6.11 baseline gives exactly the function that is in the page now, and touches no other protected function.
+//  - Ver.6.48 (owner-approved 2026-12-31, removal of old B "race to the end + manual specials" and C "2 vs 2"):
+//      GameB       deleted with its screen: the only name taken off the protected list (102 -> 101)
+//      CpuBots     stays pinned. Only the old B / C engine part is removed (createBEngine bot, its event listener, its tick / answer /
+//                  special step and the values only it used); the A-mode claim logic is untouched
+//      BattleGame  stays pinned. Only the old B / C branches are removed (GameB, their result order and survivors, the C counters, the C
+//                  opponents filter = `others` in every other mode, viewRef and the engine cheer they used, their texts). The A-mode result
+//                  and the timed B result (state.b2Final) and the recordMatch call are untouched
 const REPINNED = {
   acctLogin: "e8ad9483db79f1ff74eddf0963d7d049a6400d8631cfa2dacae87ce662b9a14e",
   flushLearn: "1e4ab5aab5e790deb40d369fb31e6fbc22a0503ba078c6bdbfa2f716be4d8e62",
   flushOnlineLearn: "541c120704bafd2d8a65dcdee8e6dfcfd99fdbca525c0728c32e1ad1929f7603",
   b2Confirm: "b72af1ae642dab45835e9568a62c5bd08d4d78b4d819c38806351b0160c88a68",
   fetchRatings: "aadbfddb096eb24edcd97d11a806512744ece2655760ffaedf5416e09c34ab92",
-  BattleGame: "6acc46513d299886d3ae68e49d958dcf9c50c40766f1add32bc48ce7970cb509",
+  BattleGame: "277d8226f0fb03eb25d77646e7731e3e2a543aa89183c1c62a6d997ddfe00870",
+  CpuBots: "e0c787f8d2e3001b568f4e0b5b0e01d28fe33d57e0c9e37c19ae0a7480870ef4",
 };
 const LINES_REMOVED = {
   flushLearn: [["    if (ev.ok || extra) missionEvent(acct, ev);\n", ""]],
@@ -99,8 +107,42 @@ const LINES_REMOVED = {
     ["badges: [], exp: null, bountyGot, bountyLost });", "badges: [], exp: null });"],
     ["    if (bountyGot) setTimeout(() => { FX.band(`💰 懸賞金ゲット！ +${bountyGot} EXP`, { color: '#d4a017', sub: '連勝ストップ！', ms: 2200 }); fxSound('fever'); }, 900);\n", ""],
     [" bty={state.bty || {}}", ""],
+    // Ver.6.48
+    ["  const viewRef = useRef({ live, ko });\n  viewRef.current = { live, ko };\n", ""],
+    ["      const eng = mine.current.eng;\n      if (isBm(mode) && eng && eng.cheer(CHEER_HEAL)) { FX.band('📣 応援パワー！', { color: '#ff7b00', sub: `観戦しているみんなの応援で 体力+${CHEER_HEAL}%`, ms: 1600 }); FX.flash('#ffd54a', 0.3, 250); }\n      else FX.band(", "      FX.band("],
+    ["    const { live: L0, ko: K } = viewRef.current;\n    const L = u => (L0 || {})[u] || {};\n", ""],
+    ["    if (mode === 'C') {\n      // C：勝ったチームの2人が1位、負けたチームの2人が2位\n      const T = state.tm || {}, wt = T[winner];\n      ids.forEach(u => { rank[u] = T[u] === wt ? 1 : 2; });\n      extra.team = wt == null ? -1 : wt;\n    } else if (mode === 'A') {\n", "    if (mode === 'A') {\n"],
+    ["    } else {\n      const rest = ids.filter(u => u !== winner).sort((a, b) => {\n        const ka = !!(K && K[a]), kb = !!(K && K[b]);\n        if (ka !== kb) return ka ? 1 : -1;\n        if (ka) return ((K[b].at) || 0) - ((K[a].at) || 0);\n        return (L(b).c || 0) - (L(a).c || 0) || (L(b).score || 0) - (L(a).score || 0);\n      });\n      [winner, ...rest].forEach((u, i) => { rank[u] = i + 1; });\n    }\n", "    }\n"],
+    ["    if (mode === 'C') {\n      const T = state.tm || {}, at = [...new Set(alive.map(u => T[u]))];\n      const allLeftC = ids.filter(u => ko[u]).every(u => ko[u].left);\n      if (at.length === 1) writeResult(alive[0], allLeftC ? 'leave' : 'ko');\n      else if (at.length === 0) writeResult([...ids].sort((a, b) => (ko[b].at || 0) - (ko[a].at || 0))[0], 'ko');\n      return;\n    }\n", ""],
+    ["const outcome = mode === 'C' ? (result.team === (state.tm || {})[me] ? 'w' : 'l') : result.draw", "const outcome = result.draw"],
+    ["    const foesR = mode === 'C' ? others.filter(u => (state.tm || {})[u] !== (state.tm || {})[me]) : others;\n", ""],
+    ["const vs = foesR.filter(", "const vs = others.filter("],
+    ["const opps = foesR.filter(", "const opps = others.filter("],
+    ["    if (foesR.some(u =>", "    if (others.some(u =>"],
+    ["result.reason === 'ko' && mode !== 'C') add.survivors", "result.reason === 'ko') add.survivors"],
+    ["      if (mode === 'C') { add.cGames = 1; add.unites = es.unites; add.covers = es.covers; if (win) add.cWins = 1; }\n", ""],
+    ["で${isBm(mode) ? '回復' : 'パワー'}）`", "でパワー）`"],
+    [" N={N} viewRef={viewRef} claims={claims} onClear={u => writeResult(u, 'clear')} />}\n", " N={N} claims={claims} />}\n"],
+    ["<VsCutIn tm={mode === 'C' ? state.tm : null} ids", "<VsCutIn ids"],
+    ["{mode === 'A' ? `先に正解した人だけ得点！", "{`先に正解した人だけ得点！"],
+    ["問は得点2倍` : mode === 'C' ? `${TEAM_INFO_C[(state.tm || {})[me] || 0].name}：体力は2人で共有！ 仲間の予告もカバー、息をあわせて合体攻撃` : `コンボで攻撃（${others.length > 1 ? '1位の人をねらう' : '相手へ'}）！ ゲージがたまったら必殺技`}</div>", "問は得点2倍`}</div>"],
+    ["players, hc, mine, viewRef, muted, nicks", "players, hc, mine, muted, nicks"],
+    ["  return wrap(mode === 'A' ? <GameA {...props} claims={claims} onEnd={() => writeResult(null, 'points')} /> : <GameB {...props} onClear={u => writeResult(u, 'clear')} />, true);", "  return wrap(<GameA {...props} claims={claims} onEnd={() => writeResult(null, 'points')} />, true);"],
+  ],
+  CpuBots: [
+    ["function CpuBots({ code, state, bank, N, viewRef, claims, onClear }) {", "function CpuBots({ code, state, bank, N, claims }) {"],
+    ["  const ids = state.players || [];\n  const gid = state.gid, mode = state.mode || 'B', diff = state.diff || 'easy';\n", "  const gid = state.gid;\n"],
+    ["    const offs = [];\n", ""],
+    [", planQ: null, lockUntil: 0, spAt: 0, useSp: Math.random() < (conf.sp == null ? 1 : conf.sp) };", ", planQ: null, lockUntil: 0 };"],
+    ["      if (isBm(mode)) {\n        bot.eng = createBEngine({ code, gid, uid, ids, bank, N, diff, hc: (state.handi || {})[uid] || 0, tm: mode === 'C' ? state.tm : null, view: () => viewRef.current, sound: null, fx: null, onClear });\n        const r = fref(`rooms/${code}/ev/${gid}/${uid}`), fn = snap => bot.eng.receive(snap.val());\n        r.on('value', fn); offs.push(() => r.off('value', fn)); offs.push(() => bot.eng.dispose());\n        bot.eng.writeLive(true);\n      }\n", ""],
+    ["      if (now < state.startAt) { bots.forEach(b => { if (b.eng) { b.eng.s.qStart = Date.now(); b.eng.s.lastT = Date.now(); } }); return; }\n", "      if (now < state.startAt) return;\n"],
+    ["        if (isBm(mode)) {\n          const e = b.eng, s = e.s;\n          e.tick();\n          if (s.over) return;\n          if (!s.resolving && s.cur) {\n            if (b.planQ !== s.qStart) { b.planQ = s.qStart; b.plan = s.qStart + cpuThink(b.conf, s.cur.level); }\n            if (Date.now() >= b.plan) e.answer(Math.random() >= cpuMiss(b.conf, s.cur.level));\n          }\n          if (s.sp >= SP_MAX && b.useSp) {\n            if (!b.spAt) b.spAt = Date.now() + 600 + Math.random() * 1500;\n            else if (Date.now() >= b.spAt) { b.spAt = 0; e.special(s.hp < 40 ? 'heal' : s.pend.length ? 'shield' : 'big'); }\n          }\n        } else {\n", ""],
+    ["at: TSV(), j }).catch(() => {});\n          }\n        }\n", "at: TSV(), j }).catch(() => {});\n          }\n"],
+    ["    return () => { clearInterval(t); offs.forEach(f => f()); };", "    return () => { clearInterval(t); };"],
   ],
 };
+assert.equal(names.length, 101, "protected functions: 102 before Ver.6.48, minus GameB only");
+assert(!after.GameB, "GameB is deleted");
 const astHash = (s) => require("node:crypto").createHash("sha256").update(s).digest("hex");
 for (const name of names) {
   assert.ok(before[name], "Protected function missing from the pin baseline: " + name);
@@ -129,7 +171,7 @@ for (const [name, pieces] of Object.entries(LINES_REMOVED)) {
   assert.equal(edited[name], after[name], "the only change to " + name + " is the listed removed lines");
   for (const other of names) if (other !== name && before[other]) assert.equal(edited[other], before[other], "removing them touches no other protected function: " + other);
 }
-console.log("PASS re-pinned: flushLearn, flushOnlineLearn, b2Confirm (one mission statement each), fetchRatings and BattleGame (bounty lines only) differ from Ver.6.11 by exactly the listed removed lines");
+console.log("PASS re-pinned: flushLearn, flushOnlineLearn, b2Confirm (one mission statement each), fetchRatings (bounty lines only), BattleGame (bounty, old B / C) and CpuBots (old B / C) differ from Ver.6.11 by exactly the listed removed lines");
 {
   const b0 = logicOnly(baseJsx), a0 = logicOnly(nowJsx);
   for (const name of LOGIC_ONLY) { assert.ok(b0[name] && a0[name], name + " found"); assert.equal(a0[name], b0[name], "Login logic changed: " + name + " (state / handlers / limits must stay as audited)"); }

@@ -78,7 +78,6 @@
         setMuted,
         disabled,
         onMatch,
-        onSpecial,
         onLeave,
         feedback,
         extraControls
@@ -106,12 +105,6 @@
             const mine = e.uid === m.selfUid, el = mine ? selfEl : oppEl, p = e.payload;
             if (e.type === "incoming" && mine)
               H2.CombatFX.fly(oppEl, selfEl, "#FF5C5C");
-            if (e.type === "hit") H2.CombatFX.hit(el, (p == null ? void 0 : p.dmg) || 0);
-            if (e.type === "blocked") H2.CombatFX.ring(el, "#8FB8FF");
-            if (e.type === "special" && p === "heal")
-              H2.CombatFX.ring(el, "#8BE38F");
-            if (e.type === "special" && p === "shield")
-              H2.CombatFX.ring(el, "#8FB8FF");
           }
         }, [g.visualEvents, m.selfUid]);
         useEffect(() => {
@@ -161,13 +154,13 @@
               onClick: () => setMuted(!muted)
             },
             muted ? "\u{1F507}" : "\u{1F50A}"
-          )), /* @__PURE__ */ React.createElement("span", { className: "v7-chip pf-chip" }, m.mode === "A" ? "\u65E9\u3044\u8005\u52DD\u3061" : "\u30EC\u30FC\u30B9\uFF0B\u653B\u6483", " \u30FB", " ", label(m.difficulty))), /* @__PURE__ */ React.createElement("div", { className: "pf-versus" }, /* @__PURE__ */ React.createElement("div", { className: "pf-self" }, /* @__PURE__ */ React.createElement("b", { className: "pf-name" }, selfName), m.mode === "B" ? /* @__PURE__ */ React.createElement("div", { "data-online-self": "1", style: { position: "relative" } }, /* @__PURE__ */ React.createElement(H2.HpBar, { v7: true, hp: (_f = self == null ? void 0 : self.hp) != null ? _f : 100, height: 22 }), (self == null ? void 0 : self.shield) && /* @__PURE__ */ React.createElement("span", { className: "or-shield-status" }, "\u{1F6E1} \u9632\u5FA1\u4E2D")) : /* @__PURE__ */ React.createElement("small", null, score, "\u70B9")), /* @__PURE__ */ React.createElement("div", { className: "v7-wnd or-opponent", "data-online-opponent": "1" }, /* @__PURE__ */ React.createElement("b", null, ((_g = m.opponent) == null ? void 0 : _g.name) || ((_i = (_h = m.members) == null ? void 0 : _h.find((x) => x.uid !== m.selfUid)) == null ? void 0 : _i.name) || "\u76F8\u624B"), /* @__PURE__ */ React.createElement("small", null, typeof opponent === "number" ? opponent + "\u70B9" : `HP ${(_k = (_j = opponent == null ? void 0 : opponent.hp) == null ? void 0 : _j.toFixed(1)) != null ? _k : 100}% \u30FB ${(opponent == null ? void 0 : opponent.score) || 0}\u70B9`), m.mode === "B" && /* @__PURE__ */ React.createElement(H2.HpBar, { v7: true, hp: (_l = opponent == null ? void 0 : opponent.hp) != null ? _l : 100, height: 8, label: false }))), /* @__PURE__ */ React.createElement("div", { className: "or-stat-grid" }, H2.v7Stat(
+          )), /* @__PURE__ */ React.createElement("span", { className: "v7-chip pf-chip" }, m.mode === "A" ? "\u65E9\u3044\u8005\u52DD\u3061" : "\u30EC\u30FC\u30B9\uFF0B\u653B\u6483", " \u30FB", " ", label(m.difficulty))), /* @__PURE__ */ React.createElement("div", { className: "pf-versus" }, /* @__PURE__ */ React.createElement("div", { className: "pf-self" }, /* @__PURE__ */ React.createElement("b", { className: "pf-name" }, selfName), m.mode === "B" ? /* @__PURE__ */ React.createElement("div", { "data-online-self": "1", style: { position: "relative" } }, /* @__PURE__ */ React.createElement(H2.HpBar, { v7: true, hp: (_f = self == null ? void 0 : self.hp) != null ? _f : 100, height: 22 })) : /* @__PURE__ */ React.createElement("small", null, score, "\u70B9")), /* @__PURE__ */ React.createElement("div", { className: "v7-wnd or-opponent", "data-online-opponent": "1" }, /* @__PURE__ */ React.createElement("b", null, ((_g = m.opponent) == null ? void 0 : _g.name) || ((_i = (_h = m.members) == null ? void 0 : _h.find((x) => x.uid !== m.selfUid)) == null ? void 0 : _i.name) || "\u76F8\u624B"), /* @__PURE__ */ React.createElement("small", null, typeof opponent === "number" ? opponent + "\u70B9" : `HP ${(_k = (_j = opponent == null ? void 0 : opponent.hp) == null ? void 0 : _j.toFixed(1)) != null ? _k : 100}% \u30FB ${(opponent == null ? void 0 : opponent.score) || 0}\u70B9`), m.mode === "B" && /* @__PURE__ */ React.createElement(H2.HpBar, { v7: true, hp: (_l = opponent == null ? void 0 : opponent.hp) != null ? _l : 100, height: 8, label: false }))), /* @__PURE__ */ React.createElement("div", { className: "or-stat-grid" }, H2.v7Stat(
             m.mode === "A" ? "\u3042\u306A\u305F" : "SCORE",
             score,
             "#7FD8FF"
           ), H2.v7Stat(
             m.mode === "A" ? "\u76F8\u624B" : "SOLVED",
-            m.mode === "A" ? opponent || 0 : g.rules === "b2" ? `${(self == null ? void 0 : self.c) || 0}\u554F` : `${(self == null ? void 0 : self.c) || 0}/${N}`,
+            m.mode === "A" ? opponent || 0 : `${(self == null ? void 0 : self.c) || 0}\u554F`,
             "#FFB59C"
           ), H2.v7Stat("COMBO", combo)), /* @__PURE__ */ React.createElement("div", { className: "or-progress", "aria-label": "\u5BFE\u6226\u306E\u9032\u884C" }, Array.from({ length: g.rules === "b2" ? 20 : N }, (_, i) => /* @__PURE__ */ React.createElement(
             "i",
@@ -177,15 +170,6 @@
                 background: i < (g.rules === "b2" ? Math.max(0, Math.min(20, 20 * (time - m.gameStartAt) / (g.endAt - m.gameStartAt))) : m.mode === "A" ? Number(g.question) : (self == null ? void 0 : self.c) || 0) ? "#7FD8FF" : i === (m.mode === "A" ? Number(g.question) : (self == null ? void 0 : self.c) || 0) ? "#FFD54A" : "#24336E"
               }
             }
-          ))), m.mode === "B" && g.rules !== "b2" && !m.daily && /* @__PURE__ */ React.createElement("div", { className: "or-special" }, /* @__PURE__ */ React.createElement("span", null, "\u5FC5\u6BBA ", (self == null ? void 0 : self.sp) || 0, "/", H2.SP_MAX), Object.entries(H2.SP_INFO).map(([kind, info]) => /* @__PURE__ */ React.createElement(
-            "button",
-            {
-              key: kind,
-              "data-sp": kind,
-              disabled: disabled || ready || ((self == null ? void 0 : self.sp) || 0) < H2.SP_MAX,
-              onClick: () => onSpecial(kind)
-            },
-            info.label
           ))), extraControls),
           /* @__PURE__ */ React.createElement("div", { className: "v7-main", inert: counting || frozen ? "" : void 0, "aria-hidden": counting || frozen || void 0 }, /* @__PURE__ */ React.createElement("div", { className: "or-feedback", "aria-live": "polite" }, /* @__PURE__ */ React.createElement(
             H2.TimingJudgment,
@@ -214,7 +198,7 @@
               dim: ready,
               v7: true
             }
-          )), /* @__PURE__ */ React.createElement("p", { className: "v7-hint" }, m.mode === "A" ? "\u5148\u306B\u6B63\u89E3\u3057\u305F\u4EBA\u3060\u3051\u5F97\u70B9 \u30FB \u307E\u3061\u304C\u3048\u308B\u30682\u79D2\u304A\u624B\u3064\u304D" : m.daily ? "\u6700\u5F8C\u307E\u3067\u5B8C\u8D70\u3067\u30AF\u30EA\u30A2 \u30FB \u8AA4\u7B54\u304C\u3042\u3063\u3066\u3082\u7D9A\u3051\u3089\u308C\u307E\u3059" : g.rules === "b2" ? "\u30B3\u30F3\u30DC\u3067\u653B\u6483 \u30FB \u30B2\u30FC\u30B8100%\u3067FREEZE\u304C\u81EA\u52D5\u767A\u52D5" : "\u30B3\u30F3\u30DC\u3067\u653B\u6483 \u30FB \u30B2\u30FC\u30B8\u6E80\u30BF\u30F3\u3067\u5FC5\u6BBA\u6280")),
+          )), /* @__PURE__ */ React.createElement("p", { className: "v7-hint" }, m.mode === "A" ? "\u5148\u306B\u6B63\u89E3\u3057\u305F\u4EBA\u3060\u3051\u5F97\u70B9 \u30FB \u307E\u3061\u304C\u3048\u308B\u30682\u79D2\u304A\u624B\u3064\u304D" : m.daily ? "\u6700\u5F8C\u307E\u3067\u5B8C\u8D70\u3067\u30AF\u30EA\u30A2 \u30FB \u8AA4\u7B54\u304C\u3042\u3063\u3066\u3082\u7D9A\u3051\u3089\u308C\u307E\u3059" : "\u30B3\u30F3\u30DC\u3067\u653B\u6483 \u30FB \u30B2\u30FC\u30B8100%\u3067FREEZE\u304C\u81EA\u52D5\u767A\u52D5")),
           g.rules === "b2" && /* @__PURE__ */ React.createElement("div", { className: "or-b2-status bu-status", "data-gauge-full": ((self == null ? void 0 : self.gauge) || 0) >= 100 || void 0 }, /* @__PURE__ */ React.createElement("span", { className: "bu-status-text" }, "\u5FC5\u6BBA\u30B2\u30FC\u30B8 ", /* @__PURE__ */ React.createElement("b", { className: "bu-gauge-num" }, (self == null ? void 0 : self.gauge) || 0, "%"), " \u30FB \u304A\u90AA\u9B54 ", /* @__PURE__ */ React.createElement("b", { "data-warn": (((_m = self == null ? void 0 : self.cur) == null ? void 0 : _m.oj) || 0) > 0 || void 0 }, ((_n = self == null ? void 0 : self.cur) == null ? void 0 : _n.oj) || 0, "\u679A"), " \u30FB \u30AB\u30A6\u30F3\u30BF\u30FC ", /* @__PURE__ */ React.createElement("b", { "data-warn": !!(self == null ? void 0 : self.pending) || void 0 }, (self == null ? void 0 : self.pending) ? Math.max(0, (self.counterUntil - time) / 1e3).toFixed(1) + "\u79D2" : "\u2015")), /* @__PURE__ */ React.createElement("i", { className: "bu-gauge", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("i", { style: { width: Math.max(0, Math.min(100, (self == null ? void 0 : self.gauge) || 0)) + "%" } }))),
           iceBreak && /* @__PURE__ */ React.createElement("div", { className: "or-ice-break", "aria-hidden": "true" }, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { left: i % 4 * 25 + "%", top: Math.floor(i / 4) * 50 + "%", "--ice-x": (i % 2 ? 1 : -1) * 120 + "px" } }))),
           frozen && /* @__PURE__ */ React.createElement("div", { className: "or-freeze", "aria-label": "FREEZE\u4E2D" }, /* @__PURE__ */ React.createElement("strong", null, "FREEZE!"), /* @__PURE__ */ React.createElement("b", null, Math.ceil((g.freezeUntil - time) / 1e3))),
@@ -724,12 +708,6 @@
                 setMuted,
                 disabled: busy || !!error,
                 onMatch: answer,
-                onSpecial: (kind) => send({
-                  type: "special",
-                  matchId: m.id,
-                  kind,
-                  seq: ++seq.current
-                }),
                 onLeave: () => {
                   if (time < m.gameStartAt || confirm("\u9000\u51FA\u3059\u308B\u3068\u6557\u5317\u6271\u3044\u306B\u306A\u308A\u307E\u3059\u3002\u9000\u51FA\u3057\u307E\u3059\u304B\uFF1F"))
                     send({ type: "leave", matchId: m.id });

@@ -1,6 +1,6 @@
 // Ver.6.43 tournament spectator result. The teacher (host) watches a tournament match; when the match result is confirmed
 // the watch view switches to a read-only result screen by itself, and "🏆 大会の表にもどる" returns to the bracket.
-// A / old B (TourSplit → SplitView) and tournament B2 (TournamentB2Watch → NextResults.Spectator). Display only:
+// A (TourSplit → SplitView; old B was removed in Ver.6.48) and tournament B2 (TournamentB2Watch → NextResults.Spectator). Display only:
 // nothing is written while the result screen is shown. The participant result, records and result writes are untouched.
 const assert = require("node:assert/strict");
 const { chromium, context } = require("./browser-harness.cjs");
@@ -83,31 +83,25 @@ async function common(p, { round, winner, draw }) {
         assert.deepEqual(t.errors, []); await t.ctx.close();
         console.log(`PASS A tournament spectator ${width}px: live → result (round, winner, scores, all-question review with combos) → bracket, no write`);
       }
-      // ---------- old B (legacy tournament): summary only, round advance returns to the bracket ----------
+      // ---------- A: the teacher advances while the result is shown → back to the bracket by itself ----------
       {
-        const code = "5102", m1 = { a: "p1", b: "p2", gid: "b-semi-1", seed: "tour-b-1", startAt: Date.now() - 60000 }, m2 = { a: "p3", b: "p4", gid: "b-semi-2", seed: "tour-b-2", startAt: Date.now() - 60000 };
-        const state = { phase: "tour", tour: true, mode: "B", diff: "easy", round: 0, rounds: [[m1, m2]], names };
-        const tree = room(code, state); tree.games.factor.rooms[code].live = { [m1.gid]: { p1: { hp: 62.4, c: 9, score: 140, combo: 3 }, p2: { hp: 0, c: 4, score: 55, combo: 0 } } };
-        const { t, p } = await join(b, code, tree, width);
+        const code = "5102", m1 = { a: "p1", b: "p2", gid: "a2-semi-1", seed: "tour-a-3", startAt: Date.now() - 60000 }, m2 = { a: "p3", b: "p4", gid: "a2-semi-2", seed: "tour-a-4", startAt: Date.now() - 60000 };
+        const state = { phase: "tour", tour: true, mode: "A", diff: "easy", round: 0, rounds: [[m1, m2]], names };
+        const tree = room(code, state), { t, p } = await join(b, code, tree, width);
         await p.getByRole("button", { name: /One\s*VS\s*Two/ }).click();
-        await p.getByText("📺", { exact: false }).first().waitFor();
+        await p.locator("[data-next-legacy-spectator]").waitFor();
         const before = roomWrites(t, code);
-        await set(p, `games/factor/rooms/${code}/ko/${m1.gid}/p2`, { at: Date.now() });
-        await set(p, `games/factor/rooms/${code}/result/${m1.gid}`, { winner: "p1", reason: "ko", rank: { p1: 1, p2: 2 }, at: Date.now() });
+        await set(p, `games/factor/rooms/${code}/ko/${m1.gid}/p2`, { at: Date.now(), left: true });
+        await set(p, `games/factor/rooms/${code}/result/${m1.gid}`, { winner: "p1", reason: "leave", rank: { p1: 1, p2: 2 }, at: Date.now() });
         const text = await common(p, { round: "準決勝", winner: "One" });
-        assert.match(text, /Twoの体力が0になった/);
-        assert.match(await p.locator('[data-tw-summary] [data-row="correct"]').innerText(), /9問[\s\S]*4問/);
-        assert.match(await p.locator('[data-tw-summary] [data-row="hp"]').innerText(), /62%[\s\S]*0%/);
-        assert.equal(await p.locator('[data-tw-summary] [data-row="combo"]').count(), 0, "max combo is not recorded for old B: not shown");
-        assert.equal(await p.locator("[data-tw-review]").count(), 0, "no per-question review for old B (no history on the server)");
-        assert.match(text, /問題ごとのふり返りはありません/);
+        assert.match(text, /Twoが退出した（Oneの不戦勝）/);
         assert.equal(roomWrites(t, code), before, "nothing is written while the spectator result is shown");
         // the teacher advances the tournament: the watched match leaves the table → back to the bracket
-        const m3 = { a: "p1", b: "p3", gid: "b-final", seed: "tour-b-3", startAt: Date.now() + 600000 };
+        const m3 = { a: "p1", b: "p3", gid: "a2-final", seed: "tour-a-5", startAt: Date.now() + 600000 };
         await set(p, `games/factor/rooms/${code}/state`, { ...state, round: 1, rounds: [[{ ...m1, done: true, w: "p1" }, { ...m2, done: true, w: "p3" }], [m3]] });
         await p.locator("[data-tour-watch-result]").waitFor({ state: "detached" });
         assert.deepEqual(t.errors, []); await t.ctx.close();
-        console.log(`PASS old B tournament spectator ${width}px: summary (correct / HP / reason, no fabricated combo or review), next round returns to the bracket, no write`);
+        console.log(`PASS A tournament spectator ${width}px: a forfeit result, next round returns to the bracket, no write`);
       }
       // ---------- tournament B2: automatic final watch → result with both players' reviews → bracket ----------
       {
