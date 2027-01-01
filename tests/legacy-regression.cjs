@@ -12,7 +12,7 @@ const PIN_BASE = "5f599f49c6aed811ea85805e01d92647988e9e41"; // Ver.6.11
 const PROTECTED = {
   math: "gcd randInt randSign randNonZero factorKey toCoeffs multiply polyEqual formatLinear formatQuadraticFactor formatFactorTile formatPoly coprime genL1 genL2 genL3 genL4 genL5 genL6 genL7 genL8 genL9 getLevelWeights pickLevelForQuestion flipSign shiftConst foreignFactor genDummies buildBoard getJudgment buildReverseQuestion patternOf pairOf drillProblems hashSeed mulberry32 withSeed makeBank answerOf problemForA towerModProb towerSimProb",
   battle: "addOjama attackFor scoreA createBEngine bTarget BattleBoard GameA BattleGame",
-  online: "rankOf ratingDelta matchOutcome openMatch recordMatch b2PendRaw b2PendWrite b2PendLoad b2PendAdd b2PendDrop b2Confirm swissStandings swissPair flushOnlineLearn fetchRatings pickGhost makeBotProfile CpuBots",
+  online: "rankOf ratingDelta matchOutcome openMatch recordMatch b2PendRaw b2PendWrite b2PendLoad b2PendAdd b2PendDrop b2Confirm swissStandings swissPair flushOnlineLearn fetchRatings makeBotProfile CpuBots",
   weekly: "weekKey weeklyInfo raidSchedule raidCalc chestRoll ensureWeekMeta settleWeek RaidPlay useBossGim",
   save: "levelOf addExp migrateGuest migrateGuestExtra applyLearn flushLearn statsTx keepFreezeOnLogin holdRetiredCounters acctKey acctLogin loadLS saveLS unlockTeacher fbStart makeLocalDb",
   ranking: "compareEntries dedupeByName withRanks aggregateTotalRanking fetchNetRanking submitNetScore loadRankingFromStorage saveRankingToStorage",
@@ -81,6 +81,8 @@ assert.equal(new Set(names).size, names.length, "protected list has duplicates")
 //      BattleGame  stays pinned. Only the old B / C branches are removed (GameB, their result order and survivors, the C counters, the C
 //                  opponents filter = `others` in every other mode, viewRef and the engine cheer they used, their texts). The A-mode result
 //                  and the timed B result (state.b2Final) and the recordMatch call are untouched
+//  - Ver.6.49 (owner-approved 2026-12-31, removal of the unreachable old random match): pickGhost is deleted with its only caller
+//      (summonBot) and is the only name taken off the protected list (101 -> 100). makeBotProfile stays (rated online opponents).
 const REPINNED = {
   acctLogin: "e8ad9483db79f1ff74eddf0963d7d049a6400d8631cfa2dacae87ce662b9a14e",
   flushLearn: "1e4ab5aab5e790deb40d369fb31e6fbc22a0503ba078c6bdbfa2f716be4d8e62",
@@ -141,8 +143,8 @@ const LINES_REMOVED = {
     ["    return () => { clearInterval(t); offs.forEach(f => f()); };", "    return () => { clearInterval(t); };"],
   ],
 };
-assert.equal(names.length, 101, "protected functions: 102 before Ver.6.48, minus GameB only");
-assert(!after.GameB, "GameB is deleted");
+assert.equal(names.length, 100, "protected functions: 102 before Ver.6.48, minus GameB (6.48) and pickGhost (6.49)");
+assert(!after.GameB && !after.pickGhost, "GameB and pickGhost are deleted");
 const astHash = (s) => require("node:crypto").createHash("sha256").update(s).digest("hex");
 for (const name of names) {
   assert.ok(before[name], "Protected function missing from the pin baseline: " + name);

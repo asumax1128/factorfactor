@@ -13,12 +13,11 @@ export function createProfile(H){
   const [muted]=H.useGameMute();
   const fb=useFbReady(),real=isReal(acct);
   const mine=useFbValue(fb.ready&&real?`raidw/${weekKey(now())}/dmg/${acct.key}`:null);
-  const authority=fb.ready&&real&&window.NextAuthority?.enabled(H.FB.db,window.location),authorityAwards=useFbValue(authority?`titleNextV1/awards/${acct.key}`:null),authoritySnapshot=useFbValue(authority?`titleNextV1/snapshots/${acct.key}`:null);
   const data=model.read(stats,profile),L=data.exp===null?null:levelOf(data.exp);
   const [tab,setTab]=React.useState('summary'),[gv,setGv]=React.useState(false),[detailOpen,setDetailOpen]=React.useState(false);
   // Ver.6.0 client-judged titles: freeze legacy once, then add proven titles under the player's own record (add-only).
   const [clientTitles,setClientTitles]=React.useState(null),[titleSaveFailed,setTitleSaveFailed]=React.useState(false);
-  React.useEffect(()=>{if(!real||!fb.ready||authority||!H.FB.db)return;let live=true,timer=0;
+  React.useEffect(()=>{if(!real||!fb.ready||!H.FB.db)return;let live=true,timer=0;
    const run=(retry)=>TitleClient.sync({db:H.FB.db,account:acct,computeBadgeIds:st=>badgesOf(st).map(b=>b.id)}).then(r=>{if(!live)return;
     if(r&&(r.snapshot||Object.keys(r.awards||{}).length))setClientTitles(r);
     setTitleSaveFailed(r?.status==='failed');                      // normal and deliberately deferred runs show nothing
@@ -26,21 +25,20 @@ export function createProfile(H){
    }).catch(()=>{if(live)setTitleSaveFailed(true)});
    run(true);
    return()=>{live=false;clearTimeout(timer)};
-  },[real,acct.key,fb.ready,authority,profile?.easy?.maxRating,profile?.normal?.maxRating]);
-  const presentationStore=React.useMemo(()=>real&&window.TitlePresentationNext?.enabled(H.FB.db,window.location)?window.TitlePresentationNext.create({db:H.FB.db,account:acct}):null,[real,acct.key,fb.ready]);
+  },[real,acct.key,fb.ready,profile?.easy?.maxRating,profile?.normal?.maxRating]);
   const earned=new Map();
   const visible=new Set(activeAchievements().map(b=>b.id));
   for(const b of badgesOf(stats||{}))if(visible.has(b.id))earned.set(b.id,b.label);
   for(const flags of [profile?.badges])for(const [id,value]of Object.entries(flags||{}))if(value===true)earned.set(id,titles.titles.find(t=>t.id===id)?.name||nickOf(id)?.label||id);
   for(const [id]of earned){const t=titles.titles.find(t=>t.id===id);if(t)earned.set(id,t.name)}
   // Single equip slot (stats/nick). The inventory receives exactly these inputs, so "earned" here = what the list shows as 取得済み.
-  const invIds=authority?[]:[...earned.keys()],invFlags=authority?[Object.fromEntries(Object.entries(authoritySnapshot?.earned||{}).map(([id,r])=>[id,{earned:true,at:r.at}])),authorityAwards]:[profile?.badges,...(clientTitles?[Object.fromEntries(Object.entries(clientTitles.snapshot?.earned||{}).map(([id,r])=>[id,{earned:true,at:r.at}])),clientTitles.awards]:[])];
+  const invIds=[...earned.keys()],invFlags=[profile?.badges,...(clientTitles?[Object.fromEntries(Object.entries(clientTitles.snapshot?.earned||{}).map(([id,r])=>[id,{earned:true,at:r.at}])),clientTitles.awards]:[])];
   // Ver.6.0 C: the hidden title FACTOR×FACTOR (15 distinct five-star titles). Owned once earned and never revoked: the first time it is
   // reached it is saved as stats.ff (own record, add-only); the saved record is read back as a normal stored flag.
   const ffFlag=stats?.ff&&stats.ff.v===1?{factor_factor:{earned:true,at:Number.isFinite(stats.ff.at)&&stats.ff.at>0?stats.ff.at:undefined}}:{};
   const invFlagsFF=[...invFlags,ffFlag];
   const hiddenNow=TitleCompat.read({legacyEarned:invIds,flags:invFlagsFF,deriveHidden:true}).hiddenOwned&&!TitleCompat.read({legacyEarned:invIds,flags:invFlagsFF}).hiddenOwned;   // reached by counting only: a title already stored elsewhere (Spark badge, awards) needs no stats.ff
-  React.useEffect(()=>{if(!hiddenNow||authority||!real||!fb.ready||!H.FB.db||!stats||!Object.keys(stats).length||stats.ff)return;
+  React.useEffect(()=>{if(!hiddenNow||!real||!fb.ready||!H.FB.db||!stats||!Object.keys(stats).length||stats.ff)return;
    H.FB.db.ref(`games/factor/accounts/${acct.key}/stats/ff`).transaction(old=>old||{v:1,at:{'.sv':'timestamp'}}).catch(()=>{});
   },[hiddenNow,real,fb.ready,acct.key,!!stats?.ff,!!(stats&&Object.keys(stats).length)]);
   const memEarned=new Set(Object.keys(TitleCompat.read({legacyEarned:invIds,flags:invFlagsFF,deriveHidden:true}).earned));
@@ -100,7 +98,7 @@ export function createProfile(H){
     <Panel title="週間ボスの参加・貢献"><MetricGrid>{[['weeks','参加週数'],['kills','討伐貢献'],['best','過去最高ダメージ'],['maxStreak','最高連続参加週']].map(([key,label])=><Stat key={key} label={label} value={integer(data.weekly[key])}/>)}<Stat label="今週のダメージ" value={integer(model.number(mine?.d))}/><Stat label="今週の出撃記録" value={integer(model.number(mine?.s))} note="完走回数とは別の記録です"/></MetricGrid></Panel>
    </>}
    {tab==='records'&&<><p className="next-note">レーティング戦と従来の記録は、同じ試合を含む可能性があるため別々に表示します。</p><div className="next-profile-columns">{['easy','normal'].map(d=><Record key={d} label={(d==='easy'?'イージー':'ノーマル')+'・レーティング対戦'} value={data.rated[d]}/>)}</div><Record label="従来の対戦記録（保存済み通算）" value={data.legacy}/><div className="next-profile-columns">{['A','B','C'].map(m=><Record key={m} label={m+'方式（従来の保存記録）'} value={data.modes[m]}/>)}</div><p className="next-note">B方式は共有するstats.Bを一度だけ表示しています。欠損した勝敗は0と仮定しません。</p><div className="next-profile-columns">{['easy','normal'].map(d=><Record key={d} label={(d==='easy'?'イージー':'ノーマル')+'・ゴースト／BOT記録'} value={data.ghosts[d]}/>)}</div>{real&&GhostHistory&&<section className="next-fold" data-detail-fold><button type="button" className="next-fold-toggle" data-detail-toggle aria-expanded={detailOpen} aria-controls="profile-detail-body" onClick={()=>setDetailOpen(o=>!o)}>詳細な成績を見る</button>{detailOpen&&<div id="profile-detail-body" data-detail-body><GhostHistory acct={{key:acct.key,name:acct.name}} stats={stats||{}}/></div>}</section>}</>}
-   {tab==='rewards'&&<><Panel title="称号・実績">{titleSaveFailed&&<p role="status" className="next-note" data-title-save-failed>新称号の保存を確認できませんでした。通信状態をご確認ください。</p>}<TitleInventory presentationStore={presentationStore} accountKey={acct.key} muted={muted} earnedIds={invIds} flags={invFlagsFF} equipped={shown} equip={equipUi} iconOf={iconOf}/></Panel><Panel title="きせかえ装備"><MetricGrid>{[['tile','タイル'],['bg','背景'],['fx','エフェクト']].map(([key,label])=>{const id=skin?.[key],item=skinCatalog[key].find(x=>x.id===id);return <Stat key={key} label={label} value={id?(item?.name||id):'未記録'}/>})}</MetricGrid></Panel></>}
+   {tab==='rewards'&&<><Panel title="称号・実績">{titleSaveFailed&&<p role="status" className="next-note" data-title-save-failed>新称号の保存を確認できませんでした。通信状態をご確認ください。</p>}<TitleInventory accountKey={acct.key} muted={muted} earnedIds={invIds} flags={invFlagsFF} equipped={shown} equip={equipUi} iconOf={iconOf}/></Panel><Panel title="きせかえ装備"><MetricGrid>{[['tile','タイル'],['bg','背景'],['fx','エフェクト']].map(([key,label])=>{const id=skin?.[key],item=skinCatalog[key].find(x=>x.id===id);return <Stat key={key} label={label} value={id?(item?.name||id):'未記録'}/>})}</MetricGrid></Panel></>}
    </div>
    {gv&&GhostBattlePanel&&<GhostBattlePanel acctKey={acct.key} onClose={()=>setGv(false)}/>}
   </main>;

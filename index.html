@@ -238,29 +238,9 @@
     .v7-tile { min-height: 104px; }
     .v7-credit { grid-column: 1 / 3; }
   }
-  /* 対戦メニュー：スマホ1列、横長は左右2列 */
-  .v7-bhome { display: flex; flex-direction: column; gap: 10px; }
-  .v7-bhome-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  /* 対戦メニュー */
   @media (min-width: 900px) and (orientation: landscape) {
     .v7-bhome-wrap { max-width: 1120px !important; padding: 18px 48px 16px 56px !important; }
-    .v7-bhome { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 36px; align-items: start; }
-    .v7-bhome-head { grid-column: 1 / -1; }
-  }
-  /* あそびかた */
-  .v7-tut { width: 100%; max-width: 34rem; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-  .v7-tut-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .v7-tut-body { display: block; }
-  .v7-tut-toc { display: none; }
-  .v7-tut-card { padding: 16px; }
-  .v7-tut-vis { min-height: 150px; display: flex; align-items: center; justify-content: center; background: #F7F4EE; border-radius: 14px; padding: 12px; }
-  .v7-toc-item { display: block; width: 100%; text-align: left; border: none; background: none; padding: 5px 8px; border-radius: 8px; font-size: 13px; font-weight: 700; font-family: var(--v7-f-ui); color: var(--v7-ink); }
-  .v7-toc-item.cur { background: var(--v7-accent-soft); color: var(--v7-accent-dk); font-weight: 900; }
-  @media (min-width: 900px) and (orientation: landscape) {
-    .v7-tut { max-width: 1040px; padding: 18px 48px 18px 56px; }
-    .v7-tut-body { display: grid; grid-template-columns: 250px 1fr; gap: 20px; align-items: start; }
-    .v7-tut-toc { display: block; padding: 10px 10px 10px 22px; max-height: calc(100dvh - 140px); overflow-y: auto; }
-    .v7-tut-card { padding: 22px 26px; }
-    .v7-tut-vis { min-height: 210px; }
   }
   /* ウィンドウ（成績・ランキングなど） */
   .v7-modal { position: fixed; inset: 0; z-index: 90; background: rgba(29,38,51,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -988,16 +968,6 @@ const DIFFICULTY_CONFIG = {
   hard: { label: 'ハード', clearCount: 50, color: '#E76F51', tileCount: 9 },
 };
 
-// 期間優勝者。次の期間が始まったらここを書き換える。表示はハード→ノーマル→イージーの順。
-const PERIOD_CHAMPIONS = {
-  label: '7月後期',
-  entries: [
-    { difficulty: 'hard',   name: 'てるい',   score: 6172, caught: 50 },
-    { difficulty: 'normal', name: '増山悠斗', score: 2671, caught: 30 },
-    { difficulty: 'easy',   name: 'はーちゃん', score: 870,  caught: 15 },
-  ],
-};
-
 /* ランキングの永続化 (localStorage) */
 const RANKING_STORAGE_KEY = 'factorxfactor_ranking_v1';
 // 起動時に「書いて読み戻せるか」を実際に試す。file://直開き+ブラウザの
@@ -1188,105 +1158,14 @@ function submitNetScore(entry) {
   }).then(res => res.json());
 }
 
-const TUT_CHAPTERS = [
-  { id: 'solo', name: 'ソロ' },
-  { id: 'vs', name: 'オンライン対戦' },
-  { id: 'team', name: 'みんなで' },
-  { id: 'grow', name: '育てる' },
-];
-const TUTORIAL_STEPS = [
-  { ch: 'solo', v: 'goal', title: '目標', body: '上に出る式と同じになるように、2枚の因数タイルをかけ算で作ろう！' },
-  { ch: 'solo', v: 'drag', title: 'タイルをつなげる', body: 'タイルを指で押さえたまま、もう1枚のタイルまでドラッグしてはなすと、つながるよ。' },
-  { ch: 'solo', v: 'hp', title: '体力（HP）', body: 'HPは100%スタート。問題が出ている間は少しずつ減っていく。0%になるとゲームオーバー！' },
-  { ch: 'solo', v: 'judge', title: 'タイム判定', body: '速く解くほど良い判定で、HPが回復するよ。ミスや20秒の時間切れは Bad でHPが大きく減り、コンボも途切れる。' },
-  { ch: 'solo', v: 'combo', title: 'コンボとレベル', body: '続けて正解するとコンボで得点アップ！ 3問正解ごとに新しいレベルの問題が出てくる。' },
-  { ch: 'solo', v: 'diff', title: '難易度', body: 'イージー・ノーマル・ハードから選んで「スタート」。クリアに必要な問題数と、まちがえたときに減るHPがちがうよ。' },
-  { ch: 'vs', v: 'entry', title: '対戦の入口', body: '「すぐ遊ぶ」は空いている相手と自動で対戦（待っている間はCPUと練習、相手が来たら乱入）。「部屋」なら部屋コードで友だちと最大4人。CPU練習もあるよ。' },
-  { ch: 'vs', v: 'vote', title: '方式を決める', body: '「すぐ遊ぶ」は2人がそろったら「方式×難易度」の4つから投票。方式は同じならその方式、分かれたらランダム。難易度は2人ともノーマルのときだけノーマル。' },
-  { ch: 'vs', v: 'modeA', title: 'A方式：早い者勝ち', body: 'みんなで同じ問題を同時に解いて、先に正解した人だけ得点。まちがえると2秒の「お手つき」。最後の3問は得点2倍のラストスパート！' },
-  { ch: 'vs', v: 'modeB', title: 'B方式：レース＋攻撃', body: '自分のペースで解き、コンボで相手の体力を削ろう。Perfectでおじゃまタイルも送れる。攻撃の予告中に正解すると相殺できるよ。' },
-  { ch: 'vs', v: 'sp', title: '必殺技とピンチ', body: '必殺技ゲージがたまったら、大攻撃・回復・シールドから選んで使える。体力30%以下になると攻撃が1.3倍のピンチボーナス。逆転をねらおう！' },
-  { ch: 'team', v: 'weekly', title: '今週のボス', body: '全員のダメージを合わせて、1週間でボスを倒す。弱点タイムは2倍、反撃は直前に正解していればガード。倒せば参加者全員に討伐報酬！ 逃がすと翌週、怒って居座るよ。' },
-  { ch: 'team', v: 'weekly2', title: '出撃のくふう', body: 'アタッカーかサポーターを選んで出撃。サポーターの応援でみんなのダメージが上がる。まれに出る宝箱は、次の問題に正解すると開くよ。毎日の初出撃は経験値2倍、週ごとに「気まぐれルール」も変わる。' },
-  { ch: 'team', v: 'fraid', title: 'フレンドレイド', body: 'オンライン対戦の画面から、友だち1〜4人でボスに挑める。アタッカー・サポーター・ガード・ブレイカー・ティーチャー・タイムキーパー・ギャンブラーから役割を自由に選ぼう（同じ役割でもOK）。' },
-  { ch: 'team', v: 'raid', title: 'クラス協力レイド', body: '授業で先生が開くレイド。プロジェクターの巨大ボスにクラス全員で挑む。ボスごとに個性（攻撃型・防御型・変身型…）があって、作戦が変わるよ。' },
-  { ch: 'team', v: 'daily', title: '学びの部屋', body: '「学びの部屋」では苦手分析と苦手ドリル、型の図鑑。' },
-  { ch: 'grow', v: 'rank', title: 'レート・ランク', body: 'ログインして対戦すると、勝ち負けでレートが上下してランク帯（ブロンズ〜マスター）が決まる。毎月1日に新シーズン！' },
-  { ch: 'grow', v: 'badge', title: '称号ときせかえ', body: '条件を満たすと称号がもらえて、「二つ名」として名前の上に飾れる。レベル・ランク・ボス討伐などで「きせかえ」（タイル・背景・エフェクト）も増えていくよ。' },
-];
-
-/* 図（本番と同じ部品の見た目） */
-function TutVisual({ v }) {
-  const tile = (t, st) => <div className="rounded-xl flex items-center justify-center font-bold" style={{ background: '#F4F7FF', border: '2px solid #C9D5F5', color: '#14204A', boxShadow: '0 4px 0 #0A1230', padding: '8px 12px', fontSize: 15, minWidth: 64, ...bFont, ...st }}><MathTextLegacy text={t} /></div>;
-  const target = (t, small) => <div className="v7-target" style={{ padding: small ? '6px 10px' : '8px 12px' }}><div className="text-[10px] font-bold" style={{ color: '#6F7785' }}>この式を因数分解しよう</div><div className="font-black" style={{ fontSize: small ? 18 : 22, color: '#1D2633', ...bFont }}><MathTextLegacy text={t} /></div></div>;
-  const navy = children => <div className="rounded-2xl p-3 w-full flex flex-col items-center gap-2" style={{ background: V7_NIGHT, maxWidth: 340 }}>{children}</div>;
-  const jw = (t, c) => <span style={{ fontFamily: 'var(--v7-f-fx)', fontSize: 20, color: c, WebkitTextStroke: '1px #fff', textShadow: `0 0 10px ${c}` }}>{t}</span>;
-  const chip = (t, bg) => <span className="v7-chip" style={{ background: bg, fontSize: 11 }}>{t}</span>;
-  const wcard = (icon, t, sub) => <div className="v7-wnd px-3 py-2 text-center" style={{ minWidth: 86 }}><div style={{ fontSize: 20 }}>{icon}</div><div className="text-[11px] font-black" style={bFont}>{t}</div>{sub && <div className="text-[9px] font-bold" style={{ color: '#AAB6E0' }}>{sub}</div>}</div>;
-  const panel = (icon, t, sub, c) => <div className="v7-panel text-center" style={{ padding: '8px 10px', minWidth: 90, borderTop: `4px solid ${c}` }}><div style={{ fontSize: 20 }}>{icon}</div><div className="text-[12px] font-black" style={bFont}>{t}</div>{sub && <div className="text-[10px] font-bold" style={{ color: 'var(--v7-sub)' }}>{sub}</div>}</div>;
-  if (v === 'goal') return navy(<>{target('x² + 5x + 6')}<div className="flex gap-2 items-center">{tile('(x+2)', { borderColor: '#FFC94D' })}<span style={{ color: '#FFC94D', fontWeight: 900 }}>×</span>{tile('(x+3)', { borderColor: '#FFC94D' })}</div></>);
-  if (v === 'drag') return navy(<div className="flex items-center gap-1">{tile('(x+2)', { borderColor: '#FFC94D', boxShadow: '0 0 0 3px rgba(255,201,77,.6), 0 4px 0 #0A1230', transform: 'translateY(-3px)' })}<svg width="56" height="20"><line x1="2" y1="10" x2="54" y2="10" stroke="#FFC94D" strokeWidth="4" strokeDasharray="2 8" strokeLinecap="round" /><circle cx="50" cy="10" r="7" fill="none" stroke="#FFC94D" strokeWidth="3" /></svg>{tile('(x+3)')}</div>);
-  if (v === 'hp') return navy(<><div className="w-full"><HpBar v7 hp={62} height={22} /></div><div className="w-full"><HpBar v7 hp={24} height={22} /></div><span className="text-[11px] font-bold" style={{ color: '#AAB6E0' }}>30%以下は黄色、10%以下は赤</span></>);
-  if (v === 'judge') return navy(<><div className="flex gap-3 flex-wrap justify-center">{jw('Perfect', '#FFB300')}{jw('Excellent', '#43C97B')}{jw('Great', '#2EC4B6')}</div><div className="flex gap-3 flex-wrap justify-center">{jw('Good', '#5B8DEF')}{jw('OK', '#9aa')}{jw('Bad', '#ff5c5c')}</div></>);
-  if (v === 'combo') return navy(<div className="grid grid-cols-3 gap-2 w-full">{v7Stat('SCORE', 320)}{v7Stat('TIME', '0:42')}{v7Stat('COMBO', 'x1.5', 'var(--v7-gold)')}</div>);
-  if (v === 'diff') return <div className="flex gap-2">{['easy', 'normal', 'hard'].map(d => <div key={d} className="rounded-xl px-3 py-2 text-center text-white" style={{ background: `var(--v7-${d})` }}><div className="text-[13px] font-black" style={bFont}>{DIFFICULTY_CONFIG[d].label}</div><div className="text-[10px] font-bold opacity-90">{DIFFICULTY_CONFIG[d].clearCount}問・ミス-{DIFFICULTY_MISS_PENALTY[d]}%</div></div>)}</div>;
-  if (v === 'entry') return <div className="flex gap-2 flex-wrap justify-center">{panel('⚡', 'すぐ遊ぶ', '自動で対戦', '#E4572E')}{panel('🚪', '部屋', '最大4人', '#1D2633')}{panel('🤖', 'CPU練習', '1人でOK', '#3FA55F')}</div>;
-  if (v === 'vote') return <div className="flex flex-col items-center gap-2"><div className="flex gap-2">{panel('🏁', 'A方式', '早い者勝ち', BATTLE_MODES.A.color)}{panel('⚔️', 'B方式', 'レース＋攻撃', BATTLE_MODES.B.color)}</div><span className="text-[11px] font-bold" style={{ color: 'var(--v7-sub)' }}>そろったら投票 → 同じなら決定・分かれたらランダム</span></div>;
-  if (v === 'modeA') return navy(<><div className="v7-wnd px-3 py-1 text-[12px] font-black" style={{ color: 'var(--v7-gold)' }}>あなたが正解！ +10点 ・ 次の問題へ</div><div className="flex gap-2">{chip('ミス → 2秒お手つき', '#C2410C')}{chip('🔥 最後の3問は2倍', '#b7791f')}</div></>);
-  if (v === 'modeB') return navy(<><div className="v7-wnd px-3 py-1 text-[12px] font-black" style={{ color: '#fff', background: 'linear-gradient(180deg,#2D6A4F,#1f4d39)' }}>⚔ 攻撃！ 体力-8%・おじゃま1枚</div><div className="v7-wnd px-3 py-1 text-[12px] font-black" style={{ color: '#fff', background: 'linear-gradient(180deg,#0E86C6,#0b5f8c)' }}>🛡 相殺！ 予告中に正解した</div></>);
-  if (v === 'sp') return navy(<><div className="flex gap-1.5">{['⚡大攻撃', '💚回復', '🛡シールド'].map((t, i) => <span key={t} className="rounded-full px-2 py-0.5 text-[11px] font-black text-white" style={{ background: ['#e63946', '#2a9d8f', '#457b9d'][i], border: '1.5px solid #fff' }}>{t}</span>)}</div><span className="rounded-full px-2 text-[11px] font-black text-white animate-pulse" style={{ background: '#e63946' }}>PINCH 攻撃×1.3</span></>);
-  if (v === 'weekly' || v === 'raid') { const b = BOSSES[v === 'weekly' ? 5 : 0]; return navy(<><div className="w-full"><BossPanel boss={b} hp={v === 'weekly' ? 18000 : 6200} max={v === 'weekly' ? 30000 : 10000} /></div><div className="flex gap-1.5 flex-wrap justify-center">{v === 'weekly' ? <>{chip('🎯 弱点タイム ×2', '#ff7b00')}{chip('🛡 ガード', '#457b9d')}{chip('🏆 討伐報酬', '#d4a017')}</> : <>{chip('🐉 攻撃型', '#2a9d8f')}{chip('🗿 防御型', '#8d6e63')}{chip('👿 変身型', '#b5487e')}</>}</div></>); }
-  if (v === 'fraid') return <div className="grid grid-cols-4 gap-1.5 w-full" style={{ maxWidth: 340 }}>{ROLE_IDS.map(id => <div key={id} className="rounded-xl py-1.5 text-center" style={{ background: '#fff', border: `1.5px solid ${ROLES[id].color}` }}><div className="text-xl leading-none">{ROLES[id].icon}</div><div className="text-[9px] font-black" style={{ color: ROLES[id].color }}>{ROLES[id].name}</div></div>)}</div>;
-  if (v === 'weekly2') return <div className="flex gap-2 flex-wrap justify-center">{panel('⚔', 'アタッカー', 'ダメージ担当', '#E4572E')}{panel('📣', 'サポーター', 'みんなを強化', '#2a9d8f')}{panel('🎁', '宝箱', '正解で開く', '#d4a017')}</div>;
-  if (v === 'daily') return <div className="flex gap-2 flex-wrap justify-center">{panel('📚', '学びの部屋', '苦手ドリル', '#7B61FF')}</div>;
-  if (v === 'rank') return <div className="flex flex-col items-center gap-2"><div className="flex gap-2 items-center flex-wrap justify-center"><RankPill r={1532} size={13} />{chip('レート 1500 → 1532 ▲', '#3FA55F')}</div></div>;
-  if (v === 'badge') return <div className="flex gap-2 items-center flex-wrap justify-center"><div className="v7-panel text-center" style={{ padding: '8px 14px' }}><div className="text-[11px] font-black" style={{ color: '#b7791f' }}>〈🥋必殺技いらず〉</div><div className="v7-name" style={{ fontSize: 16 }}>しゅう</div></div>{tile('(x+3)', { background: 'linear-gradient(135deg,#1f7a6e,#2a9d8f 55%,#7fd1c4)', color: '#fff', borderColor: '#0e4d44' })}</div>;
-  return null;
-}
-function TutorialV7({ step, setStep, onClose }) {
-  const S = TUTORIAL_STEPS, cur = S[step] || S[0];
-  const ch = cur.ch, inCh = S.map((x, i) => ({ ...x, i })).filter(x => x.ch === ch);
-  const go = n => { const k = Math.max(0, Math.min(S.length - 1, n)); if (k !== step) uiSnd(k > step ? 'ok' : 'back'); setStep(k); };
-  useEffect(() => {
-    const f = e => { if (e.key === 'ArrowRight') go(step + 1); else if (e.key === 'ArrowLeft') go(step - 1); else if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
-  }, [step]);
-  const isLast = step === S.length - 1;
+/* 画面の部品を読み込めなかったときの案内（Ver.6.49：旧チュートリアル・旧ロビーの代わり。文言はページ全体のエラー表示と同じ） */
+function ReloadNotice({ onBack }) {
   return (
-    <div className="v7-menu" style={{ alignItems: 'flex-start' }}>
-      <FontImport />
-      <div className="v7-tut v7-open">
-        <div className="v7-tut-head">
-          <button className="v7-pill v7-cur" data-snd="back" onClick={onClose}>← タイトルへ</button>
-          <div className="v7-name" style={{ fontSize: 20 }}>あそびかた</div>
-          <span className="v7-ver">{step + 1} / {S.length}</span>
-        </div>
-        <div className="v7-tabs" style={{ marginBottom: 0 }}>
-          {TUT_CHAPTERS.map(c => <button key={c.id} className="v7-cur" aria-pressed={c.id === ch} onClick={() => go(S.findIndex(x => x.ch === c.id))}>{c.name}</button>)}
-        </div>
-        <div className="v7-tut-body">
-          {/* 目次（タブレット以上） */}
-          <div className="v7-tut-toc v7-panel">
-            {TUT_CHAPTERS.map(c => (<div key={c.id} className="mb-1">
-              <div className="text-[10px] font-black mt-1 mb-0.5" style={{ color: 'var(--v7-sub)', letterSpacing: '.08em' }}>{c.name}</div>
-              {S.map((x, i) => x.ch === c.id && <button key={i} className={`v7-cur v7-toc-item${i === step ? ' cur' : ''}`} onClick={() => go(i)}>{x.title}</button>)}
-            </div>))}
-          </div>
-          <div className="v7-panel v7-tut-card">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="v7-badge">{TUT_CHAPTERS.find(c => c.id === ch).name}</span>
-              <div className="flex gap-1">{inCh.map(x => <span key={x.i} className="rounded-full" style={{ width: x.i === step ? 16 : 6, height: 6, background: x.i === step ? 'var(--v7-accent)' : 'var(--v7-line)', transition: 'all 200ms' }} />)}</div>
-            </div>
-            <div className="v7-name mb-3" style={{ fontSize: 22 }}>{cur.title}</div>
-            <div key={step} className="v7-tut-vis v7-open"><TutVisual v={cur.v} /></div>
-            <p className="text-sm font-bold leading-relaxed mt-3" style={{ color: 'var(--v7-ink)' }}>{cur.body}</p>
-            <div className="flex gap-2 mt-4">
-              {step > 0 && <button className="v7-sub-btn v7-cur" data-snd="none" style={{ flex: 1, fontSize: 15, padding: 11 }} onClick={() => go(step - 1)}>もどる</button>}
-              <button className="v7-go v7-cur" data-snd="none" style={{ flex: 2, fontSize: 16, padding: 11 }} onClick={() => isLast ? (uiSnd('back'), onClose()) : go(step + 1)}>{isLast ? 'タイトルへ' : '次へ ▶'}</button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="v7-panel text-center" role="alert" data-reload-notice style={{ maxWidth: '30rem', width: '100%', margin: '24px auto' }}>
+      <p className="font-black" style={{ color: 'var(--v7-ink)' }}>⚠️ ページを再読み込みしてください</p>
+      <p className="text-xs font-bold my-3" style={{ color: 'var(--v7-sub)' }}>うまく動かないところがありました。再読み込みしても直らないときは、通信環境を確認するか、先生に伝えてください。</p>
+      <button className="v7-go v7-cur" style={{ fontSize: 16, padding: 11, width: '100%' }} onClick={() => window.location.reload()}>再読み込みする</button>
+      {onBack && <button className="v7-pill v7-cur mt-3" data-snd="back" onClick={onBack}>もどる</button>}
     </div>
   );
 }
@@ -1686,7 +1565,6 @@ function FactorHunt({ onBattle, onMode, acct, onLogout, initialMenu, rankingOnly
   const [rankTab, setRankTab] = useState('best');
   const [uiMuted, setUiMuted] = useState(UI_MUTE);
   const menuRef = useMenuCursor();
-  const [tutorialStep, setTutorialStep] = useState(0);
   const [clearTimeBonus, setClearTimeBonus] = useState(0); // クリア時に加算したタイムボーナス(解いた問題数×15秒 - 実経過秒数)
 
   /* --- 逆引き「展開」ボーナスステージ --- */
@@ -2906,7 +2784,7 @@ function FactorHunt({ onBattle, onMode, acct, onLogout, initialMenu, rankingOnly
      ============================================================ */
   if (screen === 'tutorial') {
     if(window.NextResults?.Help){/* Ver.6.14: visual guide; back goes home (the home tile is the entry), 遊んでみる opens the real modes */const help=<window.NextResults.Help tiers={JUDGE_TIERS} difficulties={DIFFICULTY_CONFIG} missPenalty={DIFFICULTY_MISS_PENALTY} timeoutExtra={DIFFICULTY_TIMEOUT_EXTRA} questionMs={QUESTION_TIMEOUT_MS} aLockMs={A_LOCK_MS} aLastSpurt={A_LASTSPURT} visual={TIMING_VISUAL} onClose={()=>onMode?onMode('home'):setScreen('menu')} onPlay={()=>setScreen('menu')} onGo={onMode?(key=>onMode(key)):null}/>;return renderMenu?renderMenu(help,'help'):help;}
-    return <TutorialV7 step={tutorialStep} setStep={setTutorialStep} onClose={() => setScreen('menu')} />;
+    return <div className="v7-menu" style={{ alignItems: 'flex-start' }}><FontImport /><ReloadNotice onBack={() => onMode ? onMode('home') : setScreen('menu')} /></div>;
   }
 
   /* ============================================================
@@ -3952,7 +3830,6 @@ function weakScore(st) { if (!st || !st.n) return null; const acc = st.ok / st.n
 
 /* ---------- 日付（日本時間） ---------- */
 const jstDate = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
-const DAILY_PENALTY = 5000;
 /* 苦手ドリルの問題：ねらった型が出るまで作り直す */
 function drillProblems(targets, n = 10) {
   const out = [], seen = new Set();
@@ -3966,28 +3843,8 @@ function drillProblems(targets, n = 10) {
   return out;
 }
 const fmtSec = ms => (Math.max(0, ms) / 1000).toFixed(2);
-const GHOST_COLORS = ['#FF9F1C', '#7B61FF', '#2a9d8f', '#e63946'];
-
-/* ---------- ゴーストのレーン（自分とゴーストの進み具合） ---------- */
-function GhostLane({ rows, total }) {
-  return (
-    <div className="v7-wnd px-2 py-1" style={{ flexShrink: 0 }}>
-      {rows.map((r, i) => (
-        <div key={i} className="flex items-center gap-1.5" style={{ height: '1rem' }}>
-          <span className="text-[9px] font-black truncate" style={{ width: '4.2rem', color: '#fff', fontFamily: "'Zen Maru Gothic', sans-serif" }}><span style={{ color: r.color }}>●</span>{r.name}</span>
-          <div className="relative flex-1 rounded-full" style={{ height: 6, background: '#24336E' }}>
-            <div className="absolute top-0 left-0 h-full rounded-full" style={{ width: `${r.pos / total * 100}%`, background: `${r.color}66`, transition: 'width 250ms ease' }} />
-            <div className="absolute rounded-full" style={{ top: -3, width: 12, height: 12, left: `calc(${r.pos / total * 100}% - 6px)`, background: r.color, border: '2px solid #fff', boxShadow: r.me ? `0 0 6px ${r.color}` : 'none', transition: 'left 250ms ease', opacity: r.me ? 1 : 0.8 }} />
-          </div>
-          <span className="text-[9px] font-black" style={{ width: '2.6rem', textAlign: 'right', color: r.color }}>{r.done ? `${fmtSec(r.done)}s` : `${r.pos}/${total}`}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- 10問ランナー（デイリー・苦手ドリル共通） ---------- */
-function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit }) {
+/* ---------- 10問ランナー（苦手ドリル） ---------- */
+function PracticeRunner({ title, problems, onDone, onQuit }) {
   const [muted, setMuted] = useGameMute();
   const sound = useBattleSound(muted);
   const [phase, setPhase] = useState('count');
@@ -3997,7 +3854,7 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
   const [judge, setJudge] = useState(null);
   const [busy, setBusy] = useState(false);
   const [tiles, setTiles] = useState(problems[0].tiles);
-  const S = useRef({ t0: 0, pen: 0, miss: 0, splits: [], qs: 0, hist: [], combo: 0, triedQ: {} });
+  const S = useRef({ t0: 0, miss: 0, qs: 0, hist: [], combo: 0, triedQ: {} });
   useTick(100, phase === 'play');
   useEffect(() => {
     if (phase !== 'count') return;
@@ -4012,12 +3869,12 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
     return () => document.removeEventListener('touchmove', block);
   }, []);
   const s = S.current;
-  const elapsed = phase === 'count' ? 0 : (phase === 'done' ? s.final : Date.now() - s.t0 + s.pen);
+  const elapsed = phase === 'count' ? 0 : (phase === 'done' ? s.final : Date.now() - s.t0);
   const prob = problems[Math.min(idx, problems.length - 1)];
   const finish = () => {
-    s.final = Date.now() - s.t0 + s.pen;
+    s.final = Date.now() - s.t0;
     setPhase('done'); sound.bgm(false); sound.play('clear');
-    onDone({ t: s.final, miss: s.miss, splits: s.splits, hist: s.hist });
+    onDone({ t: s.final, miss: s.miss, hist: s.hist });
   };
   const next = () => {
     const n = idx + 1;
@@ -4039,7 +3896,6 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
       s.combo++;
       if (!s.triedQ[idx]) s.hist.push({ lv: prob.level, pid: prob.pid, ok: true, ms, q: idx, j: j.label });
       else s.hist.push({ lv: prob.level, pid: prob.pid, ok: true, ms, q: idx, j: 'ミスのあと', late: true });
-      s.splits.push(Date.now() - s.t0 + s.pen);
       setJudge({ label: j.label, color: j.color }); setTimeout(() => setJudge(null), 650);
       setTimeout(next, 380);
     } else {
@@ -4047,21 +3903,13 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
       setFlash({ [id1]: 'wrong', [id2]: 'wrong' });
       FX.shake(els[0] && els[0].parentElement);
       if (!s.triedQ[idx]) { s.triedQ[idx] = 1; s.hist.push({ lv: prob.level, pid: prob.pid, ok: false, ms, q: idx }); }
-      if (kind === 'daily') {
-        s.pen += DAILY_PENALTY;
-        const c = rectC(qs('[data-fxtarget]')); if (c) FX.text(c.x, c.y, '+5秒', '#ff4d4d', 26);
-        setTimeout(() => setFlash({}), 450);
-      } else {
-        // ドリル：正解の2枚を見せてから次へ
-        setBusy(true);
-        const pr = pairOf(tiles, prob.poly);
-        setTimeout(() => { if (pr) setFlash({ [pr[0].id]: 'correct', [pr[1].id]: 'correct' }); setJudge({ label: `正解は ${pairText(prob.factors)}`, color: COLORS.leafDeep, small: true }); }, 350);
-        setTimeout(() => { setJudge(null); next(); }, 2300);
-      }
+      // 正解の2枚を見せてから次へ
+      setBusy(true);
+      const pr = pairOf(tiles, prob.poly);
+      setTimeout(() => { if (pr) setFlash({ [pr[0].id]: 'correct', [pr[1].id]: 'correct' }); setJudge({ label: `正解は ${pairText(prob.factors)}`, color: COLORS.leafDeep, small: true }); }, 350);
+      setTimeout(() => { setJudge(null); next(); }, 2300);
     }
   }, [busy, phase, tiles, idx, prob]);
-  const rows = [{ name: myName || 'あなた', color: COLORS.sky, pos: s.splits.length, me: true, done: phase === 'done' ? s.final : null }]
-    .concat((ghosts || []).map((g, i) => { const pos = (g.splits || []).filter(x => x <= elapsed).length; return { name: g.name, color: GHOST_COLORS[i % 4], pos, done: pos >= problems.length ? g.t : null }; }));
   return (
     <div className="game-lock v7-battle w-full flex flex-col items-center px-3" style={{ height: '100dvh', maxHeight: '100dvh', overflow: 'hidden', paddingTop: 'max(0.5rem, env(safe-area-inset-top))', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))', background: skinBg(V7_NIGHT), fontFamily: "'Zen Kaku Gothic New', sans-serif", touchAction: 'none', position: 'relative' }}>
       <FontImport />
@@ -4070,10 +3918,9 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
         <div className="v7-zone">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button onClick={() => { if (window.confirm('やめますか？')) { uiSnd('back'); onQuit(); } }} className="v7-bar-btn">✕ やめる</button>
-            <span className="v7-chip" style={{ background: kind === 'daily' ? '#E4572E' : '#7B61FF' }}>{title}</span>
+            <span className="v7-chip" style={{ background: '#7B61FF' }}>{title}</span>
             <button onClick={() => setMuted(m => !m)} className="v7-bar-btn ml-auto" aria-label={muted ? '音を出す' : '音を消す'}>{muted ? '🔇' : '🔊'}</button>
           </div>
-          {(ghosts && ghosts.length > 0) && <GhostLane rows={rows} total={problems.length} />}
           <div className="grid grid-cols-3 gap-2">
             {v7Stat('TIME', `${fmtSec(elapsed)}`, '#7FD8FF')}{v7Stat('問題', `${Math.min(idx + 1, problems.length)}/${problems.length}`)}{v7Stat('ミス', s.miss, s.miss ? '#FF8A75' : null)}
           </div>
@@ -4086,15 +3933,15 @@ function PracticeRunner({ kind, title, problems, ghosts, myName, onDone, onQuit 
           {phase === 'count' ? (
             <div className="flex-1 flex flex-col items-center justify-center">
               <div key={cd} style={{ color: cd > 0 ? '#fff' : 'var(--v7-gold)', fontSize: 'clamp(4rem, 24vw, 10rem)', fontFamily: 'var(--v7-f-fx)', WebkitTextStroke: '3px #0B1430', textShadow: '0 6px 0 rgba(0,0,0,.35)', animation: 'fxVsPop 450ms both', lineHeight: 1.1 }}>{cd > 0 ? cd : 'GO!'}</div>
-              <p className="text-sm font-bold text-center mt-4" style={{ color: '#AAB6E0', fontFamily: 'var(--v7-f-ui)' }}>{kind === 'daily' ? '10問をできるだけ速く！ まちがえると +5秒' : 'まちがえたら正解を見てから次へ。あせらずに！'}</p>
+              <p className="text-sm font-bold text-center mt-4" style={{ color: '#AAB6E0', fontFamily: 'var(--v7-f-ui)' }}>まちがえたら正解を見てから次へ。あせらずに！</p>
             </div>
           ) : (<>
             <div className="relative" style={{ flexShrink: 0 }}>
               <JudgePop judge={judge} at="ph" />
-              <TargetCard v7 poly={prob.poly} level={prob.level} qLabel={`問${Math.min(idx + 1, problems.length)}/${problems.length}`} gaugeKey={idx} gaugeMs={600000} note={kind === 'drill' && prob.pid ? `型：${PATTERN_BY_ID[prob.pid].name}` : null} />
+              <TargetCard v7 poly={prob.poly} level={prob.level} qLabel={`問${Math.min(idx + 1, problems.length)}/${problems.length}`} gaugeKey={idx} gaugeMs={600000} note={prob.pid ? `型：${PATTERN_BY_ID[prob.pid].name}` : null} />
             </div>
             <BattleBoard v7 tiles={tiles} onMatch={onMatch} disabled={busy || phase !== 'play'} flash={flash} />
-            <p className="v7-hint" style={{ flexShrink: 0 }}>{kind === 'daily' ? 'まちがえると +5秒' : 'まちがえたら正解の2枚が光ります'}</p>
+            <p className="v7-hint" style={{ flexShrink: 0 }}>まちがえたら正解の2枚が光ります</p>
           </>)}
         </div>
       </div>
@@ -4125,9 +3972,6 @@ function RunReview({ problems, hist }) {
 }
 
 /* =====================================================================
-   デイリーチャレンジ（全員同じ10問・1日1回だけランキングに載る）
-   ===================================================================== */
-/* =====================================================================
    学びの部屋：苦手分析・苦手ドリル・型の図鑑
    ===================================================================== */
 function LearnApp({ acct, onExit, init, renderMenu }) {
@@ -4142,7 +3986,7 @@ function LearnApp({ acct, onExit, init, renderMenu }) {
   const [drillRes, setDrillRes] = useState(null);
   useEffect(() => { presenceSet({ act: 'learn', detail: drill && !drillRes ? `ドリル ${drill.title.replace('🎯 ', '')}` : '' }); }, [!!drill, !!drillRes]);
   useResultBgm(!!drillRes, false);
-  if (drill && !drillRes) return <PracticeRunner kind="drill" title={drill.title} problems={drill.problems} ghosts={[]} myName={acct && acct.name}
+  if (drill && !drillRes) return <PracticeRunner title={drill.title} problems={drill.problems}
     onDone={async r => { await flushLearn(acct, r.hist.filter(h => !h.late), { drill: 1 }); const e = await addExp(acct, 10 + r.hist.filter(h => h.ok && !h.late).length); setDrillRes({ ...r, exp: e }); setTick(t => t + 1); }} onQuit={() => setDrill(null)} />;
   const lvRows = LEVEL_IDS.map(lv => { const st = prof && prof.lv && prof.lv['L' + lv]; return { lv, st, w: weakScore(st) }; });
   const ptRows = PATTERNS.map(p => ({ ...p, st: prof && prof.pt && prof.pt[p.id] }));
@@ -4466,7 +4310,7 @@ const BOSS_LINES = {
   revive: 'まだだ…！ これがわたしの真の姿だ！！',
 };
 const RAID_WEAK_START = 20000, RAID_WEAK_EVERY = 45000, RAID_WEAK_LEN = 15000;
-const RAID_CTR_EVERY = 40000, RAID_CTR_WARN = 4000, RAID_CTR_GUARD = 5000, RAID_STUN = 3000;
+const RAID_CTR_GUARD = 5000;
 function raidSchedule(state, now) {
   const t = now - state.startAt, dur = state.endAt - state.startAt;
   const T = traitOf(state.boss);
@@ -5449,16 +5293,10 @@ function BossDex({ st }) {
   );
 }
 
-function WeeklyAuthorityGate({acct,onExit,renderMenu}) {
- const fb=useFbReady();
- if(fb.ready&&acct?.key&&window.NextAuthority?.enabled(FB.db,window.location))return <window.NextResults.AuthorityWeekly H={{FB,fbNow,weekKey,useTick,TargetCard,BattleBoard,weeklyInfo,bossForm,MonsterPic}} acct={acct} onExit={onExit}/>;
- return <WeeklyRaidApp acct={acct} onExit={onExit} renderMenu={renderMenu}/>;
-}
-
 function WeeklyRaidApp({ acct, onExit, renderMenu }) {
   const wk = weekKey(), pwk = prevWeek(wk);
   const fb = useFbReady();
-  const legacyV = useFbValue(fb.ready ? `raidw/${wk}/dmg` : null) || {};
+  const v = useFbValue(fb.ready ? `raidw/${wk}/dmg` : null) || {};
   const pv = useFbValue(fb.ready ? `raidw/${pwk}/dmg` : null);
   const kill = useFbValue(fb.ready ? `raidw/${wk}/kill` : null);
   const meta = useFbValue(fb.ready ? `raidw/${wk}/meta` : null);
@@ -5468,18 +5306,7 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
   useEffect(() => { if (fb.ready) ensureWeekMeta(wk); }, [fb.ready]);
   const meKey = isReal(acct) ? acct.key : null;
   const st = useFbValue(fb.ready && meKey ? `accounts/${meKey}/stats` : null);
-  const devStats = useRef(st); devStats.current = st;
-  /* weekly-next: development integration; never enabled against a remote DB. */
-  const dev = useMemo(() => window.WeeklyRunNext?.enabled(FB.db, window.location) && meKey ? window.WeeklyRunNext.create({ db: FB.db, uid: FB.uid, account: acct, initialStats: () => devStats.current || {}, validateBoard: b => !!b && Array.isArray(b.tiles) && b.tiles.length === 6 && b.tiles.some((x,i) => b.tiles.some((y,j) => i !== j && polyEqual(multiply(x.factor,y.factor),b.poly))) }) : null, [fb.ready,meKey]);
-  const [devData,setDevData] = useState(null), [devError,setDevError] = useState('');
-  const devRun = useRef(null), devInitial = useRef(null), devSeq = useRef(0), devQueue = useRef(Promise.resolve()), devEnding = useRef(false), devCombat = useRef(null);
-  const pointerKey = 'fxf_weekly_dev_run:' + meKey;
-  useEffect(() => dev ? dev.subscribe(setDevData) : undefined,[dev]);
-  useEffect(()=>{if(dev)Promise.all([dev.claimWeek(wk),dev.claimWeek(pwk)]).catch(e=>setDevError('週間確定報酬の確認に失敗しました：'+e.message));},[dev]);
-  const devDmg = dev ? window.WeeklyRunNext.damage(devData,wk) : null;
-  const v = devDmg ? { ...legacyV, [meKey]: { ...(legacyV[meKey] || {}), d: (legacyV[meKey]?.d || 0) + devDmg.d, s: (legacyV[meKey]?.s || 0) + devDmg.s, b: Math.max(legacyV[meKey]?.b || 0,devDmg.b),name:acct.name } } : legacyV;
-  const devSup = devDmg ? { ...sup, [meKey]: { p: (sup?.[meKey]?.p || 0) + devDmg.p, name:acct.name } } : sup;
-  const info = useMemo(() => weeklyInfo(wk, v, meta, devSup), [legacyV, meta, sup, devData]);
+  const info = useMemo(() => weeklyInfo(wk, v, meta, sup), [v, meta, sup]);
   const pinfo = useMemo(() => pv ? weeklyInfo(pwk, pv, pmeta) : null, [pv, pmeta]);
   const { boss, T, hpMax, total, hp, rows, rage, rule } = info;
   const SESSION = wkSession(info);
@@ -5525,7 +5352,7 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
   /* ---- 出撃のしかけ（ボスの個性しだい） ---- */
   const sec = scr === 'play' ? (Date.now() - sess.current.t0) / 1000 : 0;
   // ボスのしかけ（塔のボス：絶対値・バランサー・余り・周期・キマイラ・素数・連立・鏡・王）
-  const gm = useBossGim(T.gim || null, { checkpointRotation:!!dev, active: scr === 'play', t0: sess.current.t0, hpRatio: hpMax ? Math.max(0, hp) / hpMax : 1,
+  const gm = useBossGim(T.gim || null, { active: scr === 'play', t0: sess.current.t0, hpRatio: hpMax ? Math.max(0, hp) / hpMax : 1,
     onAbs: () => { const S2 = sess.current; if ((S2.absExt || 0) >= 15000) return false; S2.absExt = (S2.absExt || 0) + 3000; setEndAt(e => e + 3000); return true; } });
   const weakWin = scr === 'play' ? wkWeakOf(boss.id).find(([a, b]) => sec >= a && sec < b) : null;
   const weakFam = gm.chFam || (weakWin ? (T.weakFam ? RAID_FAMS.find(f => f.id === T.weakFam) : RAID_FAMS[hashSeed(`${sess.current.seed}:${weakWin[0]}`) % RAID_FAMS.length]) : null);
@@ -5571,43 +5398,6 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
     return role === 'sup' ? m * 0.3 : m * info.supMul;
   }, [weakFam && weakFam.id, boss.id, rule && rule.id, role, info.supMul, gm.kPh]);
 
-  const devSnapshot = () => { const S = sess.current; return { d:S.d,sp:S.sp,chests:S.chests,shards:S.shards,chestExp:S.chestExp||0,chestLog:S.chestLog||[],absExt:S.absExt||0,fired:S.fired||{},oj:S.oj||0,lastOk:S.lastOk||0,seed:S.seed||0,environment:{chest:chest.current,stunUntil,fogUntil,gim:gm.checkpoint()},combat:devCombat.current }; };
-  const devCheckpoint = combat => {
-    if(combat)devCombat.current=window.WeeklyRunNext.packCombat(combat,fbNow()-Date.now());
-    const n=++devSeq.current, data=devSnapshot(), id=devRun.current.id;
-    const shift=fbNow()-Date.now();if(data.lastOk)data.lastOk+=shift;
-    if(data.environment.stunUntil)data.environment.stunUntil+=shift;if(data.environment.fogUntil)data.environment.fogUntil+=shift;
-    devQueue.current=devQueue.current.then(()=>dev.checkpoint(id,n,data));
-    devQueue.current.catch(e=>setDevError('保存できません。再読み込みして復帰してください：'+e.message));return devQueue.current;
-  };
-  const devEnvSaved=useRef('');
-  useEffect(()=>{
-    if(!dev || scr!=='play' || devRun.current?.status!=='play' || devEnding.current || devError || !devCombat.current)return;
-    const key=JSON.stringify(devSnapshot());if(key===devEnvSaved.current)return;devEnvSaved.current=key;devCheckpoint();
-  });
-  const restoreDev = run => {
-    if(run.week!==wk) { localStorage.removeItem(pointerKey);setDevError('前の週の出撃予約は消費済みです。新しい週の出撃を開始できます。'); return; }
-    devRun.current=run; devCombat.current=run.session.combat||null;if(devCombat.current)devInitial.current=null; devSeq.current=run.seq; devEnding.current=false; setRole(run.role);
-    sess.current={...sess.current,...run.session,t0:Date.now()+(run.startAt-fbNow()),seed:run.session.seed||run.startAt,lastOk:run.session.lastOk ? run.session.lastOk+Date.now()-fbNow() : 0};
-    const env=run.session.environment;chest.current=env?.chest||{on:false,n:0};gm.restore(env?.gim);setStunUntil(env?.stunUntil ? env.stunUntil+Date.now()-fbNow() : 0);setFogUntil(env?.fogUntil ? env.fogUntil+Date.now()-fbNow() : 0);
-    if(run.status==='abandoned'){localStorage.removeItem(pointerKey);return;}
-    if(run.receipt){setRes({d:run.session.d,exp:run.reward,dbl:run.reward?.first,sp:run.session.sp,chests:run.session.chestLog||[]});setScr('done');localStorage.removeItem(pointerKey);return;}
-    setEndAt(Date.now()+(run.startAt+run.duration+(run.session.absExt||0)-fbNow()));setScr('play');
-  };
-  useEffect(()=>{if(!dev)return;const pointer=loadLS(pointerKey,null);if(pointer){const lv=pickLevel(1,'init'),board=gm.buildProb?gm.buildProb(lv,new Set()):{level:lv,...buildBoard(lv,new Set(),6)};devInitial.current=board;dev.resume(pointer,{board}).then(restoreDev).catch(e=>setDevError('出撃の復帰に失敗しました：'+e.message));}},[dev]);
-  const devAward = (s,S,run) => {
-    const sd=S.d, base=10+Math.min(30,Math.floor(sd/15)), W=wkOf(s), runWeek=run.week;
-    if(W.last!==runWeek){W.weeks=(W.weeks||0)+1;W.streak=W.last===prevWeek(runWeek)?(W.streak||0)+1:1;W.maxStreak=Math.max(W.maxStreak||0,W.streak);W.last=runWeek;}
-    if(sd>0)W.best=Math.max(W.best||0,sd);
-    if(S.sp)W.sup=(W.sup||0)+S.sp;
-    if(S.sp||run.role==='sup')W.supRuns=(W.supRuns||0)+1;
-    W.runs=(W.runs||0)+1;
-    if(S.chests)W.chests=(W.chests||0)+S.chests;
-    if(S.shards)W.shards=(W.shards||0)+S.shards;
-    const date=new Date(run.reservation.day*86400000).toISOString().slice(0,10),first=W.day!==date;
-    if(first)W.day=date;const before=s.exp||0;s.exp=before+base*(first?2:1)+(S.chestExp||0);
-    return {before,after:s.exp,first};
-  };
   /* Ver.6.0 A2：出撃開始時の終了予定。終了時にこれ以上たっていれば制限時間まで遊んだ出撃、手前なら途中でやめた出撃（やめるボタン） */
   const a2Planned = useRef(0);
   useEffect(() => { if (scr === 'play') { if (!a2Planned.current) a2Planned.current = endAt; } else a2Planned.current = 0; }, [scr, endAt]);
@@ -5616,12 +5406,6 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
     if (!sessionOver) return;
     const sd = sess.current.d;
     const a2Completed = a2Planned.current > 0 && endAt >= a2Planned.current;
-    if (dev) {
-      if(devEnding.current)return;devEnding.current=true;
-      if(devRun.current.status==='play')devCheckpoint();
-      devQueue.current.then(()=>dev.finish(devRun.current.id,devAward)).then(run=>{restoreDev(run);setDevError('');}).catch(e=>{devEnding.current=false;setDevError('完走を確定できません。再読み込みして復帰してください：'+e.message);});
-      return;
-    }
     flushLearn(acct, lrec.current, { raid: 1 }); lrec.current = [];
     const base = 10 + Math.min(30, Math.floor(sd / 15));
     (async () => {
@@ -5657,14 +5441,11 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
   }, [sessionOver]);
   useResultBgm(scr === 'done', false);
 
-  if(dev && scr==='play' && devRun.current?.status==='settling')return <div role="status">完走記録を確定しています…{devError && <div role="alert">{devError}</div>}</div>;
   if (scr === 'play') return <RaidPlay boss={bossShown} hp={hp} max={hpMax} endAt={endAt} ended={false} title={`今週のボス ・ ${role === 'sup' ? '📣 サポーター' : '⚔ アタッカー'}`}
-    onQuit={() => { if(dev){dev.abandon(devRun.current.id).then(()=>{localStorage.removeItem(pointerKey);setScr('done');setRes({d:sess.current.d,exp:null,sp:sess.current.sp,chests:[]});}).catch(e=>setDevError(e.message));}else setEndAt(Date.now()); }}
-    sessionInfo={devError ? <div role="alert">{devError}</div> : null}
+    onQuit={() => setEndAt(Date.now())}
     opts={{
-      recovery: dev ? {initial:devCombat.current ? window.WeeklyRunNext.unpackCombat(devCombat.current,Date.now()-fbNow()) : null,save:devCheckpoint,blocked:!!devError || devEnding.current || fbNow()<devRun.current.startAt} : null,
-      pickLevel, dmgMul, stunUntil: devError ? Infinity : stunUntil, takeOj,
-      buildProb: dev ? ((lv, seen) => { if(devInitial.current){const b=devInitial.current;devInitial.current=null;return b;}return gm.buildProb ? gm.buildProb(lv,seen) : {level:lv,...buildBoard(lv,seen,6)}; }) : gm.buildProb, ctlRef: gm.ctl, mirror: gm.mirror, hint: gm.hint || undefined, missStun: 1200 * gm.missMul,
+      pickLevel, dmgMul, stunUntil, takeOj,
+      buildProb: gm.buildProb, ctlRef: gm.ctl, mirror: gm.mirror, hint: gm.hint || undefined, missStun: 1200 * gm.missMul,
       hot: lv => chest.current.on || !!(weakFam && weakFam.lv.includes(lv)),
       note: lv => chest.current.on ? '🎁 宝箱つきの問題！ 正解すると開く（まちがえると逃げる）' : weakFam ? (weakFam.lv.includes(lv) ? '🎯 弱点の問題！ 正解でダメージ2倍' : `次の問題から弱点「${weakFam.name}」が出るよ`) : ((T.lvMul || {})[lv] < 1 ? '🪨 かたい！ この問題はダメージ半分' : (T.lvMul || {})[lv] > 1 ? '✨ ボスの苦手な問題！ ダメージアップ' : null),
       overlay: (<>
@@ -5679,7 +5460,6 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
       </div>),
     }}
     onHit={(d, info2) => {
-      if(dev && (devEnding.current || Date.now() >= endAt || devError))return;
       lrec.current.push({ lv: info2.lv, pid: info2.pid, ok: !info2.miss, ms: info2.ms, j: info2.j });
       const S = sess.current, CH = chest.current;
       // 宝箱：正解すると開く・まちがえると逃げる
@@ -5698,7 +5478,6 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
       if (info2.miss || !d) { return; }
       d += gm.onHit(d, info2);
       sess.current.d += d; sess.current.lastOk = Date.now();
-      if(dev){if(role==='sup')S.sp+=info2.j==='Perfect'?2:1;return;}
       // サポーター：応援ポイント（みんなのダメージが上がる）
       if (role === 'sup') { const pt = info2.j === 'Perfect' ? 2 : 1; S.sp += pt; if (meKey && FB.db) FB.db.ref(`games/factor/raidw/${wk}/sup/${meKey}`).transaction(e => { e = e || {}; e.p = (e.p || 0) + pt; e.name = acct.name; e.nick = nick.current || ''; return e; }).catch(() => {}); }
       if (!meKey || !FB.db) return;
@@ -5716,8 +5495,6 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
   return (
     (renderMenu || (x => x))(<div className="min-h-screen w-full flex flex-col items-center py-6 px-4" data-weekly-menu style={{ background: 'var(--v7-bg)', fontFamily: "'Zen Kaku Gothic New', sans-serif" }}>
       <FontImport />
-      {dev && <div role="status">開発検証モード：出撃・ダメージ・報酬は専用データにのみ記録します</div>}
-      {devError && <div role="alert">{devError}</div>}
       <div className="w-full" style={{ maxWidth: '30rem' }}>
         <button onClick={onExit} className={renderMenu ? 'small-button ld-back mb-2' : 'v7-pill v7-cur mb-2'} data-snd="back">{renderMenu ? '← 戻る' : '← タイトルにもどる'}</button>
         <div className="text-center mb-3">
@@ -5746,7 +5523,7 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
           <ul className="text-[11px] font-bold list-disc pl-4" style={{ color: COLORS.ink }}>{WK_DESC[boss.id].map(d => <li key={d}>{d}</li>)}</ul>
         </Card>}
 
-        {!dev && meKey && (pendNow || pendPrev) && <Card className="mb-3 text-center" style={{ borderColor: '#d4a017', borderWidth: 2 }}>
+        {meKey && (pendNow || pendPrev) && <Card className="mb-3 text-center" style={{ borderColor: '#d4a017', borderWidth: 2 }}>
           <div className="text-sm font-black" style={{ color: '#9a6a12' }}>{pendNow || (pinfo && pinfo.dead) ? '討伐報酬があります！' : '先週の結果が出ました'}</div>
           <div className="text-[11px] font-bold mb-2" style={{ color: COLORS.inkSoft }}>{[pendPrev && `先週の${prevBoss.name}`, pendNow && `今週の${boss.name}`].filter(Boolean).join('・')}</div>
           <BigBtn color="#d4a017" disabled={busy} onClick={claim}>受け取る</BigBtn>
@@ -5773,14 +5550,9 @@ function WeeklyRaidApp({ acct, onExit, renderMenu }) {
           <p className="text-[12px] font-bold mb-2" style={{ color: COLORS.inkSoft }}>1回の出撃は{SESSION / 1000}秒。弱点タイムは2倍、反撃の予告が出たら正解して身を守ろう。まれに宝箱も！</p>
           <div className="mb-2"><Seg items={[['atk', '⚔ アタッカー'], ['sup', '📣 サポーター']]} cur={role} onPick={setRole} /></div>
           <p className="text-[10px] font-bold mb-2" style={{ color: COLORS.inkSoft }}>{role === 'sup' ? 'サポーター：自分のダメージは0.3倍。正解するたびに応援ポイント（Perfectは2）→ 今週みんなのダメージが上がる（1ポイント+0.5%・最大+50%）。討伐報酬ももらえる' : 'アタッカー：ふつうにダメージを与える。サポーターの応援パワーでダメージアップ'}</p>
-          <BigBtn color={boss.color} onClick={async () => {
-            if(busy)return;setBusy(true);setDevError('');
-            try {
-              if(dev){const lv=pickLevel(1,'init'),board=gm.buildProb?gm.buildProb(lv,new Set()):{level:lv,...buildBoard(lv,new Set(),6)};const id=FB.db.ref('games/factor/weeklyNextV1').push().key;
-                let pointer=loadLS(pointerKey,null);if(pointer?.reservation?.week&&pointer.reservation.week!==wk){localStorage.removeItem(pointerKey);pointer=null;}const run=pointer?await dev.resume(pointer,{board}):await dev.start({id,week:wk,role,duration:SESSION,board,onReserved:r=>saveLS(pointerKey,{id:r.id,reservation:r})});devInitial.current=board;devRun.current=run;devSeq.current=run.seq;devQueue.current=Promise.resolve();devEnding.current=false;saveLS(pointerKey,{id:run.id,reservation:run.reservation});
-                restoreDev(run);setRes(null);
-              } else { gm.reset(); sess.current = { absExt: 0, d: 0, t0: Date.now() + 600, seed: Date.now(), lastOk: 0, fired: {}, oj: 0, sp: 0, chests: 0, shards: 0, chestExp: 0, chestLog: [] }; chest.current = { on: false, n: 0 }; setStunUntil(0); setFogUntil(0); setRes(null); setEndAt(Date.now() + SESSION + 600); setScr('play');  }
-            }catch(e){setDevError(e.message==='WEEKLY_DAILY_LIMIT'?'本日の出撃は5回までです':e.message);}finally{setBusy(false);}
+          <BigBtn color={boss.color} onClick={() => {
+            if (busy) return;
+            gm.reset(); sess.current = { absExt: 0, d: 0, t0: Date.now() + 600, seed: Date.now(), lastOk: 0, fired: {}, oj: 0, sp: 0, chests: 0, shards: 0, chestExp: 0, chestLog: [] }; chest.current = { on: false, n: 0 }; setStunUntil(0); setFogUntil(0); setRes(null); setEndAt(Date.now() + SESSION + 600); setScr('play');
           }}>{role === 'sup' ? '📣' : '⚔'} 出撃する（{SESSION / 1000}秒）</BigBtn>
           <div className="flex justify-center gap-1.5 mt-2 flex-wrap">
             {firstToday && <span className="v7-chip" style={{ background: '#d4a017' }}>今日の初出撃は経験値2倍！</span>}
@@ -7401,33 +7173,8 @@ function createBEngine(o) {
 /* ---------- CPU（練習用）：端末の中で、人と同じしくみで動く ---------- */
 const cpuThink = (conf, level) => conf.t(level) * (0.6 + Math.random() * 0.8) * 1000;
 const cpuMiss = (conf, level) => typeof conf.miss === 'function' ? conf.miss(level) : conf.miss;
-/* ---------- ゴースト：実際のプレイヤーの記録（レベルごとの速さ・正答率、必殺技を使う割合）をまねるCPU ---------- */
-function ghostProf(prof, st) {
-  const nt = CPU_LEVELS.normal, t = {}, miss = {};
-  const tr = [], mr = [];
-  LEVEL_IDS.forEach(lv => {
-    const L = prof && prof.lv && prof.lv['L' + lv];
-    if (L && L.ok >= 2) { const v = Math.min(18, Math.max(1, L.ms / L.ok / 1000)); t['L' + lv] = Math.round(v * 100) / 100; tr.push(v / nt.t(lv)); }
-    if (L && L.n >= 3) { const v = Math.min(0.45, Math.max(0.02, 1 - L.ok / L.n)); miss['L' + lv] = Math.round(v * 100) / 100; mr.push(v); }
-  });
-  const tAvg = tr.length ? tr.reduce((a, x) => a + x, 0) / tr.length : 1, mAvg = mr.length ? mr.reduce((a, x) => a + x, 0) / mr.length : nt.miss;
-  LEVEL_IDS.forEach(lv => { if (t['L' + lv] == null) t['L' + lv] = Math.round(nt.t(lv) * tAvg * 100) / 100; if (miss['L' + lv] == null) miss['L' + lv] = Math.round(mAvg * 100) / 100; });
-  return { t, miss, sp: st && st.bGames ? Math.round((st.spGames || 0) / st.bGames * 100) / 100 : 0.8 };
-}
+/* ---------- ゴースト：実際のプレイヤーの記録（レベルごとの速さ・正答率）をまねるCPUの設定 ---------- */
 const ghostConf = g => ({ t: lv => (g.t || {})['L' + lv] || CPU_LEVELS.normal.t(lv), miss: lv => { const m = (g.miss || {})['L' + lv]; return m == null ? CPU_LEVELS.normal.miss : m; }, sp: g.sp == null ? 1 : g.sp });
-/* 同じランク帯で、記録が十分ある（20問以上）ほかのプレイヤーを1人選ぶ */
-async function pickGhost(acct, myRt, up) {
-  try {
-    const all = (await FB.db.ref('games/factor/accounts').get()).val() || {};
-    const band = rankOf(myRt != null ? myRt : RATING_INIT).i + (up ? 1 : 0);
-    if (band >= RANKS.length) return null;
-    const c = Object.entries(all).filter(([k, a]) => a && a.name && (!acct || k !== acct.key) && a.prof && a.prof.lv && rankOf(ratingOf(a.stats)).i === band)
-      .filter(([k, a]) => Object.values(a.prof.lv).reduce((n, L) => n + ((L && L.n) || 0), 0) >= 20);
-    if (!c.length) return null;
-    const [k, a] = c[Math.floor(Math.random() * c.length)];
-    return { key: k, up: !!up, name: `${a.name}(ゴースト)`, base: a.name, nick: (a.stats && a.stats.nick) || '', rt: ratingOf(a.stats), gp: ghostProf(a.prof, a.stats) };
-  } catch (e) { return null; }
-}
 function CpuBots({ code, state, bank, N, claims }) {
   const cpu = state.cpu || {};
   const gid = state.gid;
@@ -7597,11 +7344,10 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   const sound = useBattleSound(muted);
   const myName = (who && who.name) || 'ゲスト';
   const practice = code === 'local';
-  const localRoom = practice || code === 'bot';   // 端末の中だけで動く部屋（CPU練習・すぐ遊ぶの代役）
 
   const players = useFbValue(code ? `rooms/${code}/players` : null) || {};
   const stateLive = useFbValue(code ? `rooms/${code}/state` : null);
-  useEffect(()=>{if(!code || code==='local' || code==='bot' || !FB.db)return;
+  useEffect(()=>{if(!code || code==='local' || !FB.db)return;
     const r=FB.db.ref(`games/factor/rooms/${code}/meta`),f=s=>{const m=s.val();if(m){setIsHost(m.host===FB.uid);if(m.host===FB.uid)setSpectator(false);}};
     r.on('value',f,()=>{});return()=>r.off('value',f);},[code]);
   // ver.7：新しい試合が始まるときは、いまの画面（ロビー・結果）の上で暗転してから対戦画面に切りかえる。
@@ -7624,8 +7370,8 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   const [recordReady, setRecordReady] = useState(true), [recordSlow, setRecordSlow] = useState(false);
   useEffect(() => {
     setRecordReady(true); setRecordSlow(false);
-    if (!acct || !isReal(acct) || practice || spectator || !FB.db || !FB.uid || !stateLive || stateLive.phase !== 'play' || !stateLive.gid || stateLive.ghostKey) return;
-    const st = stateLive, ids = b2List(st.players), me = myUid(), accts = st.accts || {};   // myUid()：すぐ遊ぶ(端末内の部屋)では 'me'
+    if (!acct || !isReal(acct) || practice || spectator || !FB.db || !FB.uid || !stateLive || stateLive.phase !== 'play' || !stateLive.gid) return;
+    const st = stateLive, ids = b2List(st.players), me = myUid(), accts = st.accts || {};
     if (st.rules !== 'b2' || !ids.includes(me) || (st.cpu || {})[me]) return;   // 旧方式ルームは対象外（利用されていない）
     const gate = true, spec = { id: `r-${code}-${st.gid}`, kind: 'r', opponents: ids.filter(u => u !== me && accts[u]).map(u => accts[u]), startAt: st.startAt };
     let dead = false, timer = null; const t0 = Date.now();
@@ -7644,13 +7390,11 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   // 先生用ダッシュボードに「いま何をしているか」を知らせる
   useEffect(() => {
     let act = 'bhome', detail = '', room = '';
-    if (scr === 'qmwait') act = 'qm';
-    if (code === 'local') { act = 'cpu'; if (qmRef.current) detail = '相手さがし中'; }
-    else if (code === 'bot') { act = 'battle'; detail = 'ランダム対戦'; }
+    if (code === 'local') act = 'cpu';
     else if (code) {
       room = code; const ph = state && state.phase;
       act = spectator ? 'watch' : isTour ? 'tour' : isRaid ? 'raid' : ph === 'play' ? 'battle' : 'lobby';
-      if (ph === 'play' && state && BATTLE_MODES[state.mode]) detail = BATTLE_MODES[state.mode].short + (state.qm ? '・ランダム対戦' : '');
+      if (ph === 'play' && state && BATTLE_MODES[state.mode]) detail = BATTLE_MODES[state.mode].short;
     }
     if (scr === 'dash') act = 'dash';
     presenceSet({ act, detail, room });
@@ -7663,22 +7407,22 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   useEffect(() => () => { DBX = null; }, []);
 
   const announce = useCallback(() => {
-    if (!code || localRoom || !FB.uid || spectator) return;
+    if (!code || practice || !FB.uid || spectator) return;
     if (isRaid && !isFriend && isHost) return; // クラスレイドのホスト（先生）は参加しない
     // 大会のホスト：ロビーで「自分も参加する」を選んだときだけ参加者として名簿に入る（Ver.6.44）。「運営だけ」に戻したら名簿から外れる
     if (isTour && isHost && !(state && state.hostPlays)) { if (state && state.phase === 'lobby' && state.hostPlays === false) fref(`rooms/${code}/players/${FB.uid}`).remove().catch(() => {}); return; }
     const r = fref(`rooms/${code}/players/${FB.uid}`);
     r.set({ name: myName, acct: acct ? acct.key : '', nick: myNick || '', joinedAt: TSV() }).catch(() => {});
     r.onDisconnect().remove();
-  }, [code, spectator, myName, acct, localRoom, isTour, isRaid, isFriend, isHost, myNick, !!(state && state.hostPlays)]);
+  }, [code, spectator, myName, acct, isTour, isRaid, isFriend, isHost, myNick, !!(state && state.hostPlays)]);
   useEffect(() => { if (code && !spectator) announce(); }, [code, spectator, announce]);
   // 通信が戻ったら名簿に入り直す
   useEffect(() => {
-    if (!code || localRoom || spectator || !FB.db) return;
+    if (!code || practice || spectator || !FB.db) return;
     const c = FB.db.ref('.info/connected'), fn = s => { if (s.val()) announce(); };
     c.on('value', fn);
     return () => c.off('value', fn);
-  }, [code, spectator, announce, localRoom]);
+  }, [code, spectator, announce]);
 
   // 部屋の状態に合わせて画面を切り替える
   useEffect(() => {
@@ -7724,7 +7468,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     const host = m.host === FB.uid;
     if (!asSpectator && !host) {
       const others = Object.keys(pl).filter(k => k !== FB.uid);
-      const max = m.fraid ? 4 : m.tour || m.raid ? TOUR_MAX : m.qm ? 2 : ROOM_MAX;
+      const max = m.fraid ? 4 : m.tour || m.raid ? TOUR_MAX : ROOM_MAX;
       if (others.length >= max) { setErr(`この部屋はもう${max}人そろっています。「観戦」なら入れます`); return false; }
       if (m.tour && st.phase === 'tour' && !(st.names || {})[FB.uid]) { setErr('大会はもう始まっています。「観戦」なら入れます'); return false; }
     }
@@ -7732,175 +7476,6 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     return true;
   }
 
-  /* ---- すぐ遊ぶ（ランダム対戦）：待っている人がいれば入る。いなければ部屋を作って待つ（待つあいだはCPUと練習できる） ---- */
-  const [qm, setQm] = useState(null);               // 待っているあいだ {code, since, found}
-  const qmRef = useRef(null); qmRef.current = qm;
-  const QM_STALE = 25000;
-  const slotRef = () => FB.db.ref('games/factor/qm/slot');
-  // 待ち枠をいつも読んでおく（トランザクションが最新の値で動くように）
-  useEffect(() => { if (!fb.ready) return; const r = slotRef(), f = () => {}; r.on('value', f, () => {}); return () => r.off('value', f); }, [fb.ready]);
-  async function createQmRoom() {
-    const db = FB.db;
-    for (let t = 0; t < 12; t++) {
-      const c = String(randInt(1000, 9999));
-      const res = await db.ref(`games/factor/rooms/${c}/meta`).transaction(cur => { if (cur && cur.host !== FB.uid && cur.createdAt > fbNow() - BATTLE_ROOM_TTL) return; return { host: FB.uid, createdAt: fbNow(), qm: true }; });
-      if (!res.committed) continue;
-      await Promise.all(['players', 'state', 'claims', 'ev', 'live', 'result', 'ko'].map(p => db.ref(`games/factor/rooms/${c}/${p}`).remove().catch(() => {})));
-      await db.ref(`games/factor/rooms/${c}/state`).set({ phase: 'lobby', mode: Math.random() < 0.5 ? 'A' : 'B', diff: Math.random() < 0.5 ? 'easy' : 'normal', qm: true });
-      const pr = db.ref(`games/factor/rooms/${c}/players/${FB.uid}`);
-      await pr.set({ name: myName, acct: acct ? acct.key : '', nick: myNick || '', joinedAt: fbNow() });
-      pr.onDisconnect().remove();
-      return c;
-    }
-    return null;
-  }
-  async function quickMatch(retry = 0) {
-    setErr('');
-    if (!fb.ready) { setErr('サーバーに接続できていません'); return; }
-    // 1) 待っている人がいれば、その部屋に入る（いちばん先に取った人だけが入れる）
-    let taken = null;
-    try {
-      // ※トランザクションは最初「手元の値（まだ読んでいなければ null）」で呼ばれる。
-      //   null のときに中止（undefined）すると本物の値で呼び直されないので、null を返して呼び直してもらう
-      const r = await slotRef().transaction(cur => {
-        taken = null;
-        if (!cur) return null;
-        if (cur.host !== FB.uid && cur.at > fbNow() - QM_STALE) { taken = cur; return null; }
-        return;
-      });
-      if (r.committed && taken) {
-        const ok = await joinRoom(taken.code, false);
-        if (ok) { FX.band('対戦相手が見つかりました！', { color: '#E76F51', ms: 1500 }); sound.play('special'); return; }
-      }
-    } catch (e) {}
-    // 2) いなければ、部屋を作って待つ
-    const c = await createQmRoom().catch(() => null);
-    if (!c) { setErr('部屋を作れませんでした'); return; }
-    let placed = false;
-    try {
-      const r2 = await slotRef().transaction(cur => { if (cur && cur.host !== FB.uid && cur.at > fbNow() - QM_STALE) return; return { code: c, host: FB.uid, at: fbNow() }; });
-      placed = r2.committed;
-    } catch (e) {}
-    if (!placed) { closeQmRoom(c); if (retry < 2) return quickMatch(retry + 1); setErr('混みあっています。もう一度押してください'); return; }
-    setQm({ code: c, since: Date.now(), found: null, botAfter: QM_BOT_MS() });
-    setScr('qmwait');
-  }
-  function closeQmRoom(c) {
-    if (!FB.db || !c) return;
-    FB.db.ref(`games/factor/rooms/${c}/state`).set({ phase: 'closed' }).catch(() => {});
-    const pr = FB.db.ref(`games/factor/rooms/${c}/players/${FB.uid}`); pr.onDisconnect().cancel(); pr.remove().catch(() => {});
-  }
-  function cancelQm() {
-    const q = qmRef.current;
-    if (!q) return;
-    slotRef().transaction(cur => !cur || (cur.host === FB.uid && cur.code === q.code) ? null : undefined).catch(() => {});
-    closeQmRoom(q.code);
-    setQm(null);
-  }
-  // 待っているあいだ：ハートビート（自分がまだいることを知らせる）と、相手が来たかの見張り
-  useEffect(() => {
-    if (!qm || qm.found) return;
-    const hb = setInterval(() => { slotRef().transaction(cur => !cur ? null : cur.host === FB.uid && cur.code === qm.code ? { ...cur, at: fbNow() } : undefined).catch(() => {}); }, 8000);
-    const pref = FB.db.ref(`games/factor/rooms/${qm.code}/players`);
-    const fn = snap => {
-      const pl = snap.val() || {};
-      const other = Object.entries(pl).find(([k, p]) => k !== FB.uid && p && p.name);
-      if (!other) return;
-      setQm(q => q ? { ...q, found: other[1].name } : q);
-      sound.play('special'); FX.flash('#fff', 0.6, 300);
-      FX.band('⚔ 挑戦者あらわる！', { color: '#E76F51', sub: `${other[1].name} が対戦を申しこんできた`, ms: 1700 });
-      // 練習中でも、格ゲーの乱入のように対戦へ切り替える
-      setTimeout(() => {
-        DBX = null; sound.bgm(false);
-        setSpectator(false); setIsHost(true); setSeenGid({});
-        setCode(qm.code); setScr('lobby');
-        setQm(null);
-      }, 1700);
-    };
-    pref.on('value', fn);
-    // 30秒くらい待ってもだれも来なければ、代わりの相手（CPU・ふつう）と対戦する
-    const botT = setTimeout(() => summonBot(qm), Math.max(1000, qm.since + qm.botAfter - Date.now()));
-    return () => { clearInterval(hb); clearTimeout(botT); pref.off('value', fn); };
-  }, [qm && qm.code, qm && !!qm.found]);
-  async function summonBot(q) {
-    if (!q || q.found || !qmRef.current || qmRef.current.code !== q.code || qmRef.current.found) return;
-    // 待ち枠を自分で取り消せたときだけ（その直前に人が入ってきていたら、そちらを優先）
-    let mine = false;
-    try { const r = await slotRef().transaction(cur => { mine = false; if (!cur) return null; if (cur.host === FB.uid && cur.code === q.code) { mine = true; return null; } return; }); mine = mine && r.committed; } catch (e) { mine = false; }
-    if (!mine) return;
-    try { const pl = (await FB.db.ref(`games/factor/rooms/${q.code}/players`).get()).val() || {}; if (Object.keys(pl).some(k => k !== FB.uid && pl[k] && pl[k].name)) return; } catch (e) {}
-    if (!qmRef.current || qmRef.current.found) return;
-    closeQmRoom(q.code);
-    let myRt = null;
-    if (acct && FB.db) { try { myRt = ratingOf((await FB.db.ref(`games/factor/accounts/${acct.key}/stats`).get()).val()); } catch (e) {} }
-    // ときどき（20%）ゴースト：同じランク帯のプレイヤーの戦い方をコピーしたCPU。いなければふつうの代役
-    const roll = window.__fxfGhostRoll != null ? window.__fxfGhostRoll : Math.random();
-    let ghost = null;
-    if (roll < QM_GHOST_UP) ghost = (await pickGhost(acct, myRt, true)) || (await pickGhost(acct, myRt, false));   // 1つ上がいなければ同じランク帯
-    else if (roll < QM_GHOST_UP + QM_GHOST_SAME) ghost = await pickGhost(acct, myRt, false);
-    const bot = ghost || makeBotProfile();
-    setQm(x => x ? { ...x, found: bot.name } : x);
-    sound.play('special'); FX.flash('#fff', 0.6, 300);
-    if (ghost) { FX.band(ghost.up ? '👻 格上のゴーストが立ちはだかる！' : '👻 ゴーストが立ちはだかる！', { color: ghost.up ? '#a020f0' : '#5b3fd6', sub: `${ghost.base}${ghost.up ? `（${rankOf(ghost.rt).icon}${rankOf(ghost.rt).name}）` : ''} の戦い方をコピーした分身があらわれた`, ms: 1900 }); fxSound('roar'); }
-    else FX.band('⚔ 挑戦者あらわる！', { color: '#E76F51', sub: `${bot.name} が対戦を申しこんできた`, ms: 1700 });
-    setTimeout(async () => {
-      sound.bgm(false);
-      DBX = makeLocalDb();
-      const bid = 'u' + Math.random().toString(36).slice(2, 9);
-      await fref('rooms/bot/players').set({
-        me: { name: myName, acct: acct ? acct.key : '', nick: myNick || '', joinedAt: Date.now() },
-        [bid]: { name: bot.name, acct: '', nick: bot.nick, cpu: ghost ? 'ghost' : 'normal', joinedAt: Date.now() + 1 },
-      });
-      await fref('rooms/bot/state').set({ phase: 'lobby', qm: true, bot: true, botRt: bot.rt, ...(myRt != null ? { myRt } : {}), ...(ghost ? { gp: { [bid]: ghost.gp }, ghost: ghost.base, ghostKey: ghost.key } : {}) });
-      setSpectator(false); setIsHost(true); setSeenGid({});
-      setCode('bot'); setScr('lobby');
-      setQm(null);
-    }, 1700);
-  }
-  useEffect(() => () => { if (qmRef.current) cancelQm(); }, []);
-  // すぐ遊ぶの部屋：2人そろったらホストが自動で始める
-  const qmStarted = useRef('');
-  useEffect(() => {
-    if (!code || !isHost || !state || !state.qm || state.phase !== 'lobby') return;
-    const n = Object.entries(players).filter(([k, p]) => p && p.name).length;
-    if (n >= 2 && qmStarted.current !== code + ':' + (state.gid || '')) { qmStarted.current = code + ':' + (state.gid || ''); setTimeout(() => startQmVote(code), 900); }
-  }, [code, isHost, state && state.phase, players]);
-  /* すぐ遊ぶ：方式は投票で決める（同じならその方式、分かれたらランダム） */
-  async function startQmVote(cArg) {
-    const c = (typeof cArg === 'string' && cArg) || code;
-    if (!c) return;
-    await fref(`rooms/${c}/state`).update({ phase: 'vote', vid: 'v' + Date.now(), voteEnd: fbNow() + QM_VOTE_MS }).catch(() => {});
-  }
-  const voteDone = useRef('');
-  useEffect(() => {
-    if (!code || !isHost || !state || state.phase !== 'vote' || !state.vid) return;
-    const ids = Object.entries(players).filter(([k, p]) => p && p.name).map(([k]) => k);
-    const vid = state.vid;
-    const vs = ids.map(u => { const v = (players[u] && players[u].vote) || ''; return v.indexOf(vid + ':') === 0 ? v.slice(vid.length + 1) : null; });
-    const decide = () => {
-      if (voteDone.current === vid || ids.length < 2) return;
-      voteDone.current = vid;
-      // 票は「A-easy」の形。方式：全員同じならその方式、分かれたらランダム。難易度：全員ノーマルのときだけノーマル
-      const got = vs.filter(Boolean).map(v => { const [m, d] = v.split('-'); return { m, d: d || 'easy' }; });
-      const all = got.length === ids.length;
-      const sameMode = all && got.every(x => x.m === got[0].m);
-      const mode = sameMode ? got[0].m : (Math.random() < 0.5 ? 'A' : 'B');
-      const diff = all && got.every(x => x.d === 'normal') ? 'normal' : 'easy';
-      const voteNote = !all ? '時間切れ… 方式はランダム！' : sameMode ? '投票で決定！' : '方式が分かれたのでランダム！';
-      startMatch(code, { mode, diff, voteNote });
-    };
-    if (vs.every(Boolean)) { const t = setTimeout(decide, 700); return () => clearTimeout(t); }
-    const t = setTimeout(decide, Math.max(0, (state.voteEnd || 0) - fbNow()));
-    return () => clearTimeout(t);
-  }, [code, isHost, state && state.phase, state && state.vid, players]);
-  // 代役の相手も、少し考えてから投票する
-  useEffect(() => {
-    if (code !== 'bot' || !state || state.phase !== 'vote' || !state.vid) return;
-    const bid = Object.keys(players).find(k => players[k] && players[k].cpu);
-    if (!bid) return;
-    const t = setTimeout(() => fref(`rooms/bot/players/${bid}`).update({ vote: `${state.vid}:${Math.random() < 0.5 ? 'A' : 'B'}-${Math.random() < 0.55 ? 'easy' : 'normal'}` }).catch(() => {}), 1500 + Math.random() * 3000);
-    return () => clearTimeout(t);
-  }, [code, state && state.vid]);
   // CPU練習：端末の中だけのデータベースで動かす（通信しない）
   async function startPractice(cfg) {
     cfg = knownMode(cfg);
@@ -7914,10 +7489,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     setTimeout(() => startMatch(), 0);
   }
   function leave(silent) {
-    // すぐ遊ぶで待っているあいだの練習をやめたときは、待ち画面にもどる
-    if (practice && qmRef.current && !qmRef.current.found) { DBX = null; sound.bgm(false); setCode(''); setIsHost(false); setScr('qmwait'); return; }
-    if (qmRef.current) cancelQm();
-    if (code && !localRoom && FB.uid) {
+    if (code && !practice && FB.uid) {
       if (isHost) fref(`rooms/${code}/state`).set({ phase: 'closed' }).catch(() => {});
       if (!spectator) { const r = fref(`rooms/${code}/players/${FB.uid}`); r.onDisconnect().cancel(); r.remove().catch(() => {}); }
     }
@@ -7931,12 +7503,11 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     const reason = (info && info.reason) || 'unconfirmed';
     let kept = false, dropped = 0, tried = false;
     // 結果の受領待ち：登録アカウントの正規の4桁ルームだけ。確定したら次にオンライン対戦を開いたときに通常の結果画面から1回だけ反映する
-    if (acct && code && !localRoom && FB.uid && !isHost && !spectator && state && state.gid && !state.bot && !state.qm && b2List(state.players).includes(FB.uid)) {
+    if (acct && code && !practice && FB.uid && !isHost && !spectator && state && state.gid && b2List(state.players).includes(FB.uid)) {
       tried = true; const w = b2PendAdd({ code, gid: state.gid, uid: FB.uid, acct: acct.key, at: Date.now(), state: JSON.parse(JSON.stringify(state)) }); kept = w.ok; dropped = w.dropped;
     }
-    if (qmRef.current) cancelQm();
     // 通信できないときは何も書かない（保留書込みが復帰後に走らないように）。接続が切れた時点でサーバー側のonDisconnectが参加者情報を消す
-    if (code && !localRoom && FB.uid && !isHost && !spectator && FB.conn !== false) { const r = fref(`rooms/${code}/players/${FB.uid}`); r.onDisconnect().cancel(); r.remove().catch(() => {}); }
+    if (code && !practice && FB.uid && !isHost && !spectator && FB.conn !== false) { const r = fref(`rooms/${code}/players/${FB.uid}`); r.onDisconnect().cancel(); r.remove().catch(() => {}); }
     DBX = null; sound.bgm(false);
     setCode(''); setIsHost(false); setSpectator(false); setScr('home'); setSeenGid({});
     const head = reason === 'offline' ? '通信できないため、試合結果を確認できませんでした。' : reason === 'unreadable' ? '試合結果を確認できませんでした。' : '最後に確認した時点では、試合結果は未確定です。';
@@ -7945,38 +7516,26 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       : 'この端末に保存できなかったため、結果が確定しても自動では受け取れません。戦績は記録されていません。';
     setErr(head + tail);
   }
-  async function startMatch(cArg, opt) {
-    opt = opt || {};
+  async function startMatch(cArg) {
     const c = (typeof cArg === 'string' && cArg) || code || 'local';
     const st = (await fref(`rooms/${c}/state`).get()).val() || state || {};
-    if (!BATTLE_MODES[opt.mode || st.mode || 'B']) { setErr('この方式（2対2）は終了しました。方式を選び直してください'); return; }
+    if (!BATTLE_MODES[st.mode || 'B']) { setErr('この方式（2対2）は終了しました。方式を選び直してください'); return; }
     const pl = (await fref(`rooms/${c}/players`).get()).val() || players;
     const ids = Object.entries(pl).filter(([k, p]) => p && p.name).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0)).map(([k]) => k).slice(0, ROOM_MAX);
     if (ids.length < 2) return;
     const names = {}, accts = {}, handi = {}, cpu = {}, nicks = {};
     ids.forEach(k => { names[k] = pl[k].name; accts[k] = pl[k].acct || ''; nicks[k] = pl[k].nick || ''; handi[k] = ((st.handi || {})[k]) || 0; if (pl[k].cpu) cpu[k] = pl[k].cpu; });
-    let rt;
-    if (st.bot) {
-      // 代役の相手：レートは部屋を作ったときに決めたもの。自分のレートは毎回サーバーから読み直す
-      rt = {};
-      ids.forEach(k => { if (pl[k].cpu) rt[k] = st.botRt || RATING_INIT; });
-      let myRt = st.myRt;
-      if (acct && FB.db) { try { myRt = ratingOf((await FB.db.ref(`games/factor/accounts/${acct.key}/stats`).get()).val()); } catch (e) {} }
-      if (myRt != null) ids.forEach(k => { if (!pl[k].cpu) rt[k] = myRt; });
-    } else rt = await fetchRatings(accts);
+    const rt = await fetchRatings(accts);
     await Promise.all(['claims', 'ev', 'live', 'result', 'ko'].map(p => fref(`rooms/${c}/${p}`).remove().catch(() => {})));
-    // 代役CPUとの端末内の部屋（code==='bot'・旧ランダム対戦）は新Bの同期の対象外なので、A方式だけ
-    const modeN = c === 'bot' ? 'A' : opt.mode || (st.qm ? (Math.random() < 0.5 ? 'A' : 'B') : (st.mode || 'B'));
+    const modeN = st.mode || 'B';
     const modernB=modeN==='B';
     const nextGid=String(Date.now()),nextSeed=Math.random().toString(36).slice(2,10);
-    const duration=st.qm?90:([60,90,120,180].includes(st.duration)?st.duration:90);
+    const duration=[60,90,120,180].includes(st.duration)?st.duration:90;
     let synchronizedStart=fbNow()+BATTLE_START_DELAY;
-    if(modernB){try{synchronizedStart=await window.RoomB2.prepare({db:dbOf(),code:c,state:{...(c==='local'?{localPractice:true,cpu}:{}),gid:nextGid,seed:nextSeed,diff:opt.diff||(st.qm?'easy':st.diff||'easy'),duration,players:ids,accts}});}catch(e){setErr('新B方式の開始を確定できませんでした。部屋のデータを残して再試行できます（'+(e.code||e.message)+'）');return;}}
+    if(modernB){try{synchronizedStart=await window.RoomB2.prepare({db:dbOf(),code:c,state:{...(c==='local'?{localPractice:true,cpu}:{}),gid:nextGid,seed:nextSeed,diff:st.diff||'easy',duration,players:ids,accts}});}catch(e){setErr('新B方式の開始を確定できませんでした。部屋のデータを残して再試行できます（'+(e.code||e.message)+'）');return;}}
     await fref(`rooms/${c}/state`).set({
       ...(modernB?{rules:'b2',duration}:{}),
-      // すぐ遊ぶの部屋：方式は投票の結果（なければランダム）、難易度はランダム
-      phase: 'play', mode: modeN, diff: opt.diff || (st.qm ? 'easy' : (st.diff || 'easy')), qm: !!st.qm,
-      ...(opt.voteNote ? { voteNote: opt.voteNote } : {}), ...(st.bot ? { bot: true, botRt: st.botRt || RATING_INIT } : {}), ...(st.gp ? { gp: st.gp, ghost: st.ghost || '', ghostKey: st.ghostKey || '' } : {}),
+      phase: 'play', mode: modeN, diff: st.diff || 'easy', qm: false,
       gid: nextGid, seed: nextSeed,
       startAt: synchronizedStart, players: ids, names, accts, handi, rt, cpu, nicks,
     });
@@ -8077,10 +7636,6 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     </div>
   );
 
-  // すぐ遊ぶ：相手を待つ画面
-  if (scr === 'qmwait' && qm) return shell(<QmWait qm={qm} onPractice={() => v7Wipe(() => startPractice(knownMode(loadLS('fxf_cpu_cfg_v1', { mode: 'B', diff: 'easy', lv: 'normal', n: 1 }))))} onCancel={() => { cancelQm(); setScr('home'); }} />);
-  const qmChip = qm && practice ? <QmChip qm={qm} onCancel={() => { cancelQm(); }} /> : null;
-
   if (scr === 'rated' || scr === 'ratings' || scr === 'ghostmenu') return ratedEnabled && OnlineRatedApp ? <OnlineRatedApp key={(acct?.key || 'guest') + scr} view={scr === 'ratings' ? 'ratings' : scr==='ghostmenu'?'ghosts':'match'} autoGhost={scr==='ghostmenu'?ghostStart:null} rankingMode={initialScreen==='ratings'} acct={acct} onExit={initialScreen==='ratings'?onExit:() => setScr('home')} /> : shell(<Card><p>{ratedMessage || '新しい対戦制度は準備中です。'}</p><button onClick={initialScreen==='ratings'?onExit:() => setScr('home')}>戻る</button></Card>);
   if (recover && scr === 'home' && !code) {
     // 戦績・EXP・称号カウンター・学習記録の保存が全部確認できるまで、未受領の記録は消さない（保存中に閉じても、次回もう一度受け取る。記録は試合IDで冪等）
@@ -8093,14 +7648,12 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       </div></>;
   }
   if (scr === 'home') return (renderMenu||shell)(
-    <BattleHome cpuOnly={cpuOnly} nextUI={!!renderMenu} onNavigate={onNavigate} onProfile={onProfile} fb={fb} acct={acct} who={who} err={err} setErr={setErr} onQuick={() => { if (ratedStatus.state !== 'ready' || ratedUnavailable) return; if (!ratedEnabled) { setErr('レーティング対戦は現在利用できません。ルーム対戦・CPU練習を利用できます。'); return; } setScr('rated'); }} quickPending={ratedStatus.state !== 'ready' || ratedUnavailable} quickMessage={ratedMessage} onConfigRetry={() => setConfigRetry(n => n + 1)} quickError={ratedStatus.state === 'error' || ratedUnavailable} ratedEnabled={ratedEnabled} onRatedStats={ratedEnabled && !ratedUnavailable ? () => setScr('ratings') : null} onGhosts={()=>{setGhostStart(null);setScr('ghostmenu')}} onGhost={(difficulty,kind)=>{setGhostStart({difficulty,kind});setScr('ghostmenu')}}
+    <BattleHome cpuOnly={cpuOnly} nextUI={!!renderMenu} onNavigate={onNavigate} onProfile={onProfile} fb={fb} acct={acct} who={who} err={err} setErr={setErr} onQuick={() => { if (ratedStatus.state !== 'ready' || ratedUnavailable) return; if (!ratedEnabled) { setErr('レーティング対戦は現在利用できません。ルーム対戦・CPU練習を利用できます。'); return; } setScr('rated'); }} quickPending={ratedStatus.state !== 'ready' || ratedUnavailable} quickMessage={ratedMessage} onConfigRetry={() => setConfigRetry(n => n + 1)} quickError={ratedStatus.state === 'error' || ratedUnavailable} ratedEnabled={ratedEnabled} onRatedStats={ratedEnabled && !ratedUnavailable ? () => setScr('ratings') : null} onGhost={(difficulty,kind)=>{setGhostStart({difficulty,kind});setScr('ghostmenu')}}
       onCreate={createRoom} onJoin={joinRoom} onPractice={pc => v7Wipe(() => startPractice(pc))} onExit={onExit} onDash={() => setScr('dash')} />);
   if (scr === 'dash') return <TeacherDash acct={acct} onBack={() => setScr('home')} onWatch={c => joinRoom(c, true)} />;
 
   // Ver.6.48：旧B（解き切り）・C（2対2）の画面は削除した。更新前の端末が開いた部屋に入っても壊れないように、案内だけを出す
   if (retiredRoom(state)) return shell(<RetiredModeNotice onLeave={() => leave()} />);
-  if (scr === 'lobby' && state && state.phase === 'vote') return shell(<QmVote state={state} players={players} me={myUid()}
-    onVote={m => fref(`rooms/${code}/players/${myUid()}`).update({ vote: `${state.vid}:${m}` }).catch(() => {})} onLeave={() => leave()} />);
   if (scr === 'lobby') {
     if (isFriend) return shell(<FriendRaidLobby code={code} isHost={isHost} spectator={spectator} players={players} state={state || {}} me={FB.uid}
       onRule={setRule} onRole={r => fref(`rooms/${code}/players/${FB.uid}`).update({ role: r }).catch(() => {})} onStart={raidStart} onLeave={() => leave()} />);
@@ -8143,8 +7696,8 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   const amPlayer = !spectator && (state.players || []).includes(myUid());
   if(state.rules==='b2')return <RoomB2App key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice?null:acct} who={who} spectator={!amPlayer} practice={practice} sound={sound} muted={muted} setMuted={setMuted} onLeave={()=>leave()} onSafeLeave={!practice&&amPlayer&&!isHost?safeLeave:undefined} recordReady={recordReady || !state || !stateLive || stateLive.gid !== state.gid} recordSlow={recordSlow} onRematch={startMatch} onLobby={practice?()=>leave():backToLobby}/>;
   if (!amPlayer) return shell(<SpectatorView code={code} state={state} players={players} onLeave={() => leave()} />, true);
-  return <>{qmChip}<BattleGame key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice ? null : acct} who={who} practice={practice}
-    sound={sound} muted={muted} setMuted={setMuted} onLeave={() => leave()} onRematch={state.qm ? () => startQmVote(code) : startMatch} onLobby={practice ? () => leave() : backToLobby} /></>;
+  return <BattleGame key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice ? null : acct} who={who} practice={practice}
+    sound={sound} muted={muted} setMuted={setMuted} onLeave={() => leave()} onRematch={startMatch} onLobby={practice ? () => leave() : backToLobby} />;
 }
 const tourRoundLabel = (r, rounds, state) => {
   if (state && isSwissRound(state, r)) return `予選 第${r + 1}回戦`;
@@ -8153,11 +7706,7 @@ const tourRoundLabel = (r, rounds, state) => {
   return pre + (n === 1 ? '決勝' : n === 2 ? '準決勝' : n === 4 ? '準々決勝' : `${r + 1}回戦`);
 };
 
-/* ---------- すぐ遊ぶ：待ち画面と、練習中に出す小さな札 ---------- */
-/* すぐ遊ぶ：30秒前後待ってもだれも来ないときの代役（CPU・ふつう）。ふつうのプレイヤーに見える名前をつける */
-const QM_BOT_MS = () => 18000 + Math.random() * 6000;
-const QM_GHOST_SAME = 0.3, QM_GHOST_UP = 0.1;   // 代役のうち、同じランク帯のゴースト30%・1つ上のランク帯のゴースト10%（残りはふつうの代役）
-const QM_VOTE_MS = 10000;
+/* ---------- 代役の相手の名前（レーティング戦のCPU） ---------- */
 const BOT_NAMES = ['ゆうと', 'さくら', 'はると', 'みお', 'そうた', 'ひなた', 'りく', 'あおい', 'こはる', 'れん', 'ゆい', 'たくみ', 'めい', 'かいと', 'ねね', 'しょう', 'あかり', 'だいち', 'みつき', 'こうき',
   'ゆな', 'そら', 'はるか', 'けんた', 'りこ', 'ひろと', 'まなみ', 'つばさ', 'すず', 'ゆうき', 'いちか', 'りょう', 'ことね', 'あきと', 'ほのか', 'なぎ', 'ももか', 'しゅん', 'えま', 'たいが',
   'Yuto', 'sakura', 'りくまる', 'はるぴょん', 'みおっち', 'そうちゃん', 'ねこまる', 'いんすう王', 'たこやき', 'もちもち', 'ぺんぎん', 'すうがくマン', 'あおぞら', 'くまさん', 'ぴよ', 'しろくま', 'だんご', 'まめ', 'ぽてと', 'ちくわ'];
@@ -8169,78 +7718,6 @@ function makeBotProfile() {
   const low = BADGES.filter(b => (b.r || 1) <= 2);
   const nick = Math.random() < 0.4 && low.length ? low[Math.floor(Math.random() * low.length)].id : '';
   return { name, nick, rt: 1490 + Math.floor(Math.random() * 21) };
-}
-/* すぐ遊ぶ：方式の投票 */
-function QmVote({ state, players, me, onVote, onLeave }) {
-  useTick(250, true);
-  const ids = Object.entries(players).filter(([k, p]) => p && p.name).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0)).map(([k]) => k);
-  const vOf = u => { const v = (players[u] && players[u].vote) || ''; return v.indexOf(state.vid + ':') === 0 ? v.slice(state.vid.length + 1) : null; };
-  const mine = vOf(me);
-  const left = Math.max(0, Math.ceil(((state.voteEnd || 0) - fbNow()) / 1000));
-  const alone = ids.length < 2;
-  const label = v => { const [m, d] = v.split('-'); return `${m === 'A' ? '🏁' : '⚔️'}${BATTLE_MODES[m].short}・${DIFFICULTY_CONFIG[d].label}`; };
-  const opt = (m, d) => {
-    const key = `${m}-${d}`, info = BATTLE_MODES[m], on = mine === key, dc = DIFFICULTY_CONFIG[d];
-    return (
-      <button key={key} onClick={() => !mine && onVote(key)} disabled={!!mine || alone} className="v7-cur rounded-2xl p-2.5 text-left active:scale-95 transition-transform"
-        style={{ background: on ? info.color : '#fff', border: `1.5px solid ${on ? info.color : 'var(--v7-line)'}`, color: on ? '#fff' : COLORS.ink, opacity: mine && !on ? 0.45 : 1, outline: on ? '3px solid #FFC94D' : 'none' }}>
-        <div className="flex items-center gap-1.5 mb-1">
-          <span className="text-2xl">{m === 'A' ? '🏁' : '⚔️'}</span>
-          <div className="min-w-0">
-            <div className="text-base font-black leading-tight" style={bFont}>{info.short}</div>
-            <span className="text-[11px] font-black rounded-full px-2 inline-block" style={{ background: on ? '#ffffff33' : dc.color, color: '#fff' }}>{dc.label}（{dc.clearCount}問）</span>
-          </div>
-        </div>
-        <div className="text-[10px] font-bold leading-snug" style={{ color: on ? '#ffffffdd' : COLORS.inkSoft }}>{info.desc[0]}</div>
-      </button>
-    );
-  };
-  return (
-    <div className="text-center pt-4">
-      <div className="v7-name mb-1" style={{ fontSize: 24 }}>投票しよう！</div>
-      <div className="text-[11px] font-bold mb-3 leading-snug" style={{ color: COLORS.inkSoft }}>方式：同じならその方式、分かれたらランダム<br />難易度：2人ともノーマルのときだけノーマル（どちらかがイージーならイージー）</div>
-      <div className="mb-3" style={{ color: left <= 3 ? 'var(--v7-accent)' : 'var(--v7-ink)', fontFamily: 'var(--v7-f-fx)', fontSize: 44, lineHeight: 1 }}>{alone ? '−' : left}</div>
-      <div className="grid grid-cols-2 gap-2 mb-4">{opt('A', 'easy')}{opt('B', 'easy')}{opt('A', 'normal')}{opt('B', 'normal')}</div>
-      <div className="flex justify-center gap-2 mb-4 flex-wrap">
-        {ids.map(u => { const v = vOf(u); return (
-          <span key={u} className="rounded-full px-3 py-1 text-xs font-black" style={{ background: v ? '#E7F5EC' : '#fff', border: '1.5px solid var(--v7-line)', color: v ? COLORS.leafDeep : COLORS.inkSoft }}>
-            {v ? '✓' : '…'} {u === me ? 'あなた' : players[u].name}{u === me && v ? `（${label(v)}）` : v ? '（投票ずみ）' : ''}
-          </span>); })}
-      </div>
-      {alone && <p className="text-sm font-bold mb-3" style={{ color: COLORS.coral }}>相手が部屋を出ました</p>}
-      <BigBtn small color={COLORS.inkSoft} onClick={onLeave}>部屋を出る</BigBtn>
-    </div>
-  );
-}
-function QmWait({ qm, onPractice, onCancel }) {
-  useTick(500, true);
-  const sec = Math.floor((Date.now() - qm.since) / 1000);
-  return (
-    <div className="text-center pt-10">
-      <div className="mx-auto mb-6 rounded-full flex items-center justify-center" style={{ width: '9rem', height: '9rem', background: '#fff', border: '1px solid var(--v7-line)', boxShadow: '0 0 0 10px #E4572E14, 0 0 0 20px #E4572E0a', animation: 'v7pulse 1.4s ease-in-out infinite' }}>
-        <div className="text-5xl" style={{ animation: 'fxHue 3s linear infinite' }}>{qm.found ? '⚔️' : '🔎'}</div>
-      </div>
-      <div className="v7-name mb-1">{qm.found ? `${qm.found} が来た！` : '対戦相手をさがしています…'}</div>
-      <div className="text-sm font-bold mb-6" style={{ color: COLORS.inkSoft }}>待ち時間 {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</div>
-      {!qm.found && <div className="flex flex-col gap-2">
-        <BigBtn color="#1D2633" onClick={onPractice}>待っているあいだCPUと練習する</BigBtn>
-        <p className="text-[11px] font-bold" style={{ color: COLORS.inkSoft }}>相手が来たら、練習の途中でも対戦に切り替わります（CPUの設定は「CPUと練習」で選んだもの）</p>
-        <BigBtn small color={COLORS.inkSoft} onClick={onCancel}>さがすのをやめる</BigBtn>
-      </div>}
-    </div>
-  );
-}
-function QmChip({ qm, onCancel }) {
-  useTick(1000, true);
-  const sec = Math.floor((Date.now() - qm.since) / 1000);
-  return (
-    <div style={{ position: 'fixed', top: 'max(0.4rem, env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 70 }}>
-      <div className="flex items-center gap-2 rounded-full pl-3 pr-1 py-1 shadow-lg text-[11px] font-black" style={{ background: qm.found ? '#E76F51' : '#123a52e6', color: '#fff', ...bFont }}>
-        <span>{qm.found ? `⚔ ${qm.found} が乱入！` : `🔎 対戦相手をさがし中 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`}</span>
-        {!qm.found && <button onClick={onCancel} className="rounded-full px-2 py-0.5" style={{ background: '#ffffff33' }}>やめる</button>}
-      </div>
-    </div>
-  );
 }
 
 /* ---------- 先生だけ：クラス大会・クラス協力レイドを開く ----------
@@ -8265,7 +7742,6 @@ const ACT_INFO = {
   battle: { icon: '⚔️', label: '対戦中', color: '#E76F51' },
   bhome: { icon: '🚪', label: '対戦メニュー', color: '#c58' },
   lobby: { icon: '⏳', label: '部屋で待機', color: '#c58' },
-  qm: { icon: '🔎', label: '相手さがし', color: '#ff7b00' },
   cpu: { icon: '🤖', label: 'CPU練習', color: '#52B788' },
   watch: { icon: '👀', label: '観戦中', color: '#7B61FF' },
   tour: { icon: '🏆', label: 'クラス大会', color: '#d4a017' },
@@ -8475,10 +7951,9 @@ function TeacherArea({ fb, acct, onCreate, onDash }) {
 }
 
 /* ---------- 対戦のトップ画面 ---------- */
-function BattleHome({ cpuOnly=false, nextUI=false, onNavigate, onProfile, onGhosts, onGhost, fb, acct, who, err, setErr, onCreate, onJoin, onPractice, onQuick, onExit, onDash, onRatedStats, quickPending, quickMessage, quickError, onConfigRetry, ratedEnabled }) {
+function BattleHome({ cpuOnly=false, nextUI=false, onNavigate, onProfile, onGhost, fb, acct, who, err, setErr, onCreate, onJoin, onPractice, onQuick, onExit, onDash, onRatedStats, quickPending, quickMessage, quickError, onConfigRetry, ratedEnabled }) {
   const currentProfile = useRatingHistoryProfile(ratedEnabled ? acct?.key : null);
   const [codeIn, setCodeIn] = useState('');
-  const [rank, setRank] = useState(null);
   const [nameOf, setNameOf] = useState({});
   const [showVs, setShowVs] = useState(false);
   const [allAcc, setAllAcc] = useState(null);     // 登録している全員の成績（だれでも見られる）
@@ -8493,15 +7968,9 @@ function BattleHome({ cpuOnly=false, nextUI=false, onNavigate, onProfile, onGhos
       const all = s.val() || {};
       const nm = {}; Object.entries(all).forEach(([k, a]) => { if (a && a.name) nm[k] = a.name; }); setNameOf(nm);
       setAllAcc(Object.entries(all).filter(([k, a]) => a && a.name).map(([k, a]) => ({ k, name: a.name, st: a.stats || {} })));
-      const rows = Object.entries(all).filter(([k, a]) => a && a.name && a.stats && a.stats.games >= 3)
-        .map(([k, a]) => ({ k, name: a.name, st: a.stats, rate: winRate(a.stats), rt: ratingOf(a.stats) }))
-        .sort((a, b) => b.rt - a.rt || b.rate - a.rate).slice(0, 10);
-      setRank(rows);
-    }).catch(() => setRank([]));
+    }).catch(() => {});
   }, [fb.ready]);
   const inputStyle = { background: '#FBFAF7', color: '#1D2633', border: '1.5px solid #E4DED3', fontSize: '16px' };
-  const lbl = t => <div className="text-[11px] font-black mt-2 mb-1" style={{ color: 'var(--v7-sub)', fontFamily: 'var(--v7-f-ui)' }}>{t}</div>;
-  const cap = (t, right) => <div className="v7-cap" style={{ marginBottom: 8 }}><span>{t}</span>{right}</div>;
   const [win, setWin] = useState(null); // 一覧名、または { type: 'profile', key, origin }
   const profile = win && win.type === 'profile' ? win : null;
   const openProfile = (key, origin = 'profile') => {
@@ -8519,81 +7988,7 @@ function BattleHome({ cpuOnly=false, nextUI=false, onNavigate, onProfile, onGhos
     };
   }, [modalOpen]);
   return (<>
-    {nextUI?<NextHome.Lobby cpuOnly={cpuOnly} onRatedStats={onRatedStats} currentRatings={ratedEnabled&&acct?<CurrentRatings profile={currentProfile} legacy={stats}/>:null} fb={fb} acct={acct} who={who} err={err} onQuick={onQuick} quickPending={quickPending} quickMessage={quickMessage} quickError={quickError} onConfigRetry={onConfigRetry} ratedEnabled={ratedEnabled} onCreate={onCreate} onJoin={onJoin} onPractice={onPractice} onGhost={onGhost} onNavigate={onNavigate} onExit={onExit} code={codeIn} setCode={setCodeIn} pc={pc} setPc={setPcv} onPlayers={()=>setWin('all')}   onVs={stats?.vs?()=>setWin('vs'):null} teacherArea={<><StudentHostArea fb={fb} acct={acct} onCreate={onCreate}/><TeacherArea fb={fb} acct={acct} onCreate={onCreate} onDash={onDash}/></>}/>:(<div className="v7-bhome">
-      <div className="v7-bhome-head">
-        <button onClick={onExit} className="v7-pill v7-cur" data-snd="back">← タイトルへ</button>
-        <div className="text-center">
-          <div className="v7-name" style={{ fontSize: 20 }}>オンライン対戦</div>
-          <div className="text-[11px] font-bold" style={{ color: 'var(--v7-sub)' }}>2〜4人で同じ問題を解いて勝負</div>
-        </div>
-        <span className="hidden sm:block" style={{ width: 92 }} />
-      </div>
-      {!fb.ready && <div className="v7-panel text-sm text-center font-bold" style={{ color: 'var(--v7-sub)', gridColumn: '1 / -1' }}>{fb.err || 'サーバーに接続しています…'}（CPU練習は通信なしで遊べます）</div>}
-      <div className="v7-col">
-        <div>
-          <button disabled={!fb.ready || quickPending || !ratedEnabled} onClick={onQuick} className="v7-go v7-cur" style={{ fontSize: 19, padding: 15 }}>すぐ遊ぶ（ランダム対戦）</button>
-          <p className="text-[10px] font-bold mt-1 text-center" style={{ color: 'var(--v7-sub)' }}>{ratedEnabled ? 'イージー／ノーマルを選んで相手を検索。マッチング後はA/B方式を投票。' : 'レーティング対戦は現在利用できません。ルーム対戦・CPU練習を利用できます。'}</p>
-          {quickMessage && <p role={quickError ? 'alert' : 'status'} className="text-xs font-bold mt-1 text-center">{quickMessage}</p>}
-          {quickError && <button onClick={onConfigRetry} className="v7-pill v7-cur">設定を再試行</button>}
-          {err && <p className="text-xs font-bold mt-1 text-center" style={{ color: '#C2410C' }}>{err}</p>}
-        </div>
-
-        <div className="v7-panel">
-          {cap('部屋（2〜4人）')}
-          <BigBtn disabled={!fb.ready} onClick={() => onCreate(false)}>部屋を作る（ホスト）</BigBtn>
-          <div className="mt-2"><BigBtn color="#7b2cbf" disabled={!fb.ready} onClick={() => onCreate('fraid')}>👥 フレンドレイドを開く（1〜4人で協力）</BigBtn></div>
-          <div className="flex gap-2 mt-2">
-            <input value={codeIn} onChange={e => setCodeIn(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="部屋コード4桁" inputMode="numeric" className="flex-1 min-w-0 rounded-xl px-3 py-2 font-black text-center tracking-widest" style={inputStyle} />
-            <button disabled={!fb.ready} onClick={() => onJoin(codeIn, false)} className="v7-cur rounded-xl px-4 font-black text-white" style={{ background: 'var(--v7-accent)', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,.22)', fontFamily: 'var(--v7-f-ui)' }}>参加</button>
-            <button disabled={!fb.ready} onClick={() => onJoin(codeIn, true)} className="v7-cur rounded-xl px-3 text-xs font-black" style={{ background: '#fff', border: '1.5px solid var(--v7-line)', color: 'var(--v7-ink)', fontFamily: 'var(--v7-f-ui)' }}>観戦</button>
-          </div>
-          <p className="text-[10px] font-bold mt-1" style={{ color: 'var(--v7-sub)' }}>クラス大会もここにコードを入れて「参加」</p>
-          <div className="mt-2 pt-2" style={{ borderTop: '1px dashed var(--v7-line)' }}>
-            <StudentHostArea fb={fb} acct={acct} onCreate={onCreate} />
-            <TeacherArea fb={fb} acct={acct} onCreate={onCreate} onDash={onDash} />
-          </div>
-        </div>
-      </div>
-
-      <div className="v7-col">
-        <div className="v7-panel">
-          {cap('CPUと練習', <span className="text-[10px]">記録には残りません</span>)}
-          <Seg items={[['A', 'A 早い者勝ち', BATTLE_MODES.A.color], ['B', 'B レース＋攻撃', BATTLE_MODES.B.color]]} cur={pc.mode} onPick={v => setPcv({ mode: v })} />
-          <div className="mt-1.5"><Seg items={BATTLE_DIFFS.map(d => [d, `${DIFFICULTY_CONFIG[d].label}（${DIFFICULTY_CONFIG[d].clearCount}問）`, DIFFICULTY_CONFIG[d].color])} cur={pc.diff} onPick={v => setPcv({ diff: v })} /></div>
-          <div className="flex items-center gap-2 mt-1.5"><span className="text-[11px] font-black shrink-0" style={{ color: 'var(--v7-sub)', width: '3.6em', fontFamily: 'var(--v7-f-ui)' }}>CPUの強さ</span><div className="flex-1"><Seg items={Object.entries(CPU_LEVELS).map(([k, c]) => [k, c.label, k === 'weak' ? '#3FA55F' : k === 'normal' ? '#E9A82A' : '#DD4A3A'])} cur={pc.lv} onPick={v => setPcv({ lv: v })} /></div></div>
-          <div className="flex items-center gap-2 mt-1.5"><span className="text-[11px] font-black shrink-0" style={{ color: 'var(--v7-sub)', width: '3.6em', fontFamily: 'var(--v7-f-ui)' }}>CPUの人数</span><div className="flex-1"><Seg items={[[1, '1人'], [2, '2人'], [3, '3人']]} cur={pc.n} onPick={v => setPcv({ n: v })} /></div></div>
-          <div className="mt-2.5"><BigBtn color="#1D2633" onClick={() => onPractice(pc)}>CPUと練習スタート</BigBtn></div>
-        </div>
-
-        <div className="v7-panel">
-          {cap('せいせき')}
-          {acct ? (<>
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="min-w-0 flex-1">{stats && stats.nick && <Nick id={stats.nick} block />}<div className="v7-name">{acct.name}</div></div>
-              <BadgeIcons st={stats} max={5} />
-            </div>
-            <div className="text-xs font-bold mt-0.5" style={{ color: 'var(--v7-ink)' }}>
-              {stats && stats.games ? `${ratedEnabled ? '従来の対戦記録' : `レート ${ratingOf(stats)}`} ・ 勝率 ${Math.round(winRate(stats) * 100)}% ・ ${stats.games}戦 ${recordText(stats)}${stats.streak ? ` ・ ${stats.streak}連勝中` : ''}` : '従来の対戦記録はまだありません'}
-            </div>
-            {ratedEnabled && <CurrentRatings profile={currentProfile} legacy={stats} />}
-
-            <div className="flex gap-1.5 mt-2 flex-wrap">
-              <button onClick={() => openProfile(acct.key)} className="v7-pill v7-cur"><V7Icon name="stats" />称号とくわしい成績</button>
-              {stats && stats.vs && Object.keys(stats.vs).length > 0 && <button onClick={() => setWin('vs')} className="v7-pill v7-cur"><V7Icon name="list" />相手ごと</button>}
-            </div>
-          </>) : (<>
-            <div className="v7-name">{(who && who.name) || 'ゲスト'} <span className="text-[10px] font-bold rounded-full px-2 align-middle" style={{ background: '#EFEAE0', color: 'var(--v7-sub)' }}>ゲスト</span></div>
-            <p className="text-[11px] font-bold mt-1" style={{ color: 'var(--v7-sub)' }}>ゲストの対戦は勝敗・レート・称号が記録されません（経験値はこの端末にたまります）。タイトル画面の「登録・ログイン」から登録すると記録が残ります。</p>
-          </>)}
-        </div>
-
-        <div className="v7-foot">
-          <button className="v7-pill v7-cur" onClick={() => onRatedStats ? onRatedStats() : setErr('オンラインレーティングは新制度の設定確認後に利用できます')}><V7Icon name="cup" />オンラインレーティング</button>
-          {ratedEnabled && <button className="v7-pill v7-cur" onClick={onGhosts}>👻 ゴースト対戦</button>}
-          <button className="v7-pill v7-cur" onClick={() => setWin('all')}><V7Icon name="list" />みんなの成績</button>
-        </div>
-      </div>
-    </div>)}
+    {nextUI?<NextHome.Lobby cpuOnly={cpuOnly} onRatedStats={onRatedStats} currentRatings={ratedEnabled&&acct?<CurrentRatings profile={currentProfile} legacy={stats}/>:null} fb={fb} acct={acct} who={who} err={err} onQuick={onQuick} quickPending={quickPending} quickMessage={quickMessage} quickError={quickError} onConfigRetry={onConfigRetry} ratedEnabled={ratedEnabled} onCreate={onCreate} onJoin={onJoin} onPractice={onPractice} onGhost={onGhost} onNavigate={onNavigate} onExit={onExit} code={codeIn} setCode={setCodeIn} pc={pc} setPc={setPcv} onPlayers={()=>setWin('all')}   onVs={stats?.vs?()=>setWin('vs'):null} teacherArea={<><StudentHostArea fb={fb} acct={acct} onCreate={onCreate}/><TeacherArea fb={fb} acct={acct} onCreate={onCreate} onDash={onDash}/></>}/>:<ReloadNotice onBack={onExit} />}
 
     {win === 'vs' && stats && <V7Modal title="相手ごとの成績" onClose={() => setWin(null)}><VsTable vs={stats.vs} nameOf={nameOf} /></V7Modal>}
     {win === 'all' && <V7Modal title="みんなの成績" onClose={() => setWin(null)}>
@@ -8827,7 +8222,7 @@ function BattleLobby({ code, isHost, spectator, players, state, onRule, onStart,
     <Card className="mb-4 text-center">
       <div className="text-xs font-black" style={{ color: COLORS.inkSoft }}>部屋コード</div>
       <div className="tracking-widest my-1" style={{ color: 'var(--v7-accent)', fontFamily: 'var(--v7-f-fx)', fontSize: 52, lineHeight: 1.1 }}>{code}</div>
-      <div className="text-xs font-bold" style={{ color: COLORS.inkSoft }}>{state.qm ? '⚡ すぐ遊ぶ：対戦相手が見つかりました！ まもなく開始…' : spectator ? '観戦中：対戦が始まるのを待っています' : isHost ? '相手は「参加」、見る人は「観戦」でこのコードを入れます（4人まで）' : 'ホストが始めるのを待っています…'}</div>
+      <div className="text-xs font-bold" style={{ color: COLORS.inkSoft }}>{spectator ? '観戦中：対戦が始まるのを待っています' : isHost ? '相手は「参加」、見る人は「観戦」でこのコードを入れます（4人まで）' : 'ホストが始めるのを待っています…'}</div>
     </Card>
     <Card className="mb-4">
       <div className="text-xs font-black mb-2" style={{ color: COLORS.inkSoft }}>対戦する人（{list.length}/{ROOM_MAX}）{isHost ? ' ・ ハンデ（★）はホストが決めます' : ''}</div>
@@ -9437,7 +8832,7 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
   const RS = NR && NR.ResultActions && NR.ReviewCard && NR.TitleReveal ? NR : null;
   if (summary && RS) {
     // Ver.6.0 shared result shell (display only: every callback below is the unchanged original handler)
-    const humans = state.bot ? ids : ids.filter(u => !(state.cpu || {})[u]);
+    const humans = ids.filter(u => !(state.cpu || {})[u]);
     const rd = u => players[u] && players[u].ready === state.gid;
     const missCount = review.filter(r => !r.good).length;
     const titles = rec && rec.badges ? rec.badges : [];
@@ -9466,7 +8861,7 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
                   {!humansOnline ? 'いない人がいます' : rd(me) ? '準備OK！ みんなを待っています…' : 'もう一戦（準備OK）'}</RS.ResultButton>
                 <div className="rs-ready">{humans.map(u => <span key={u} data-ready={!!rd(u)}>{rd(u) ? '✓' : '…'} {u === me ? 'あなた' : names[u]}</span>)}</div>
                 <p className="rs-note">全員が「準備OK」を押すと、すぐに次の試合が始まります</p>
-                {isHost && !state.qm && <RS.ResultButton onClick={onLobby}>ルールを変える（ロビーへ）</RS.ResultButton>}
+                {isHost && <RS.ResultButton onClick={onLobby}>ルールを変える（ロビーへ）</RS.ResultButton>}
                 <RS.ResultButton onClick={onLeave}>部屋を出る</RS.ResultButton>
               </>)}
           </RS.ResultActions>
@@ -9527,7 +8922,7 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
         <BigBtn small color={COLORS.inkSoft} onClick={onLobby}>CPUの設定にもどる</BigBtn>
       </div>) : (<div className="flex flex-col gap-2">
         {(() => {
-          const humans = state.bot ? ids : ids.filter(u => !(state.cpu || {})[u]);
+          const humans = ids.filter(u => !(state.cpu || {})[u]);
           const rd = u => players[u] && players[u].ready === state.gid;
           return (<>
             <BigBtn color={COLORS.coral} disabled={!humansOnline || rd(me)} onClick={() => fref(`rooms/${code}/players/${me}`).update({ ready: state.gid }).catch(() => {})}>
@@ -9538,7 +8933,7 @@ function BattleResult({ result, rec, me, ids, names, mode, N, live, ko, bank, cl
             <p className="text-center text-[10px] font-bold" style={{ color: '#AAB6E0' }}>全員が「準備OK」を押すと、すぐに次の試合が始まります</p>
           </>);
         })()}
-        {isHost && !state.qm && <BigBtn small color={COLORS.inkSoft} onClick={onLobby}>ルールを変える（ロビーへ）</BigBtn>}
+        {isHost && <BigBtn small color={COLORS.inkSoft} onClick={onLobby}>ルールを変える（ロビーへ）</BigBtn>}
         <BigBtn small color={COLORS.inkSoft} onClick={onLeave}>部屋を出る</BigBtn>
       </div>)}
     </div>
@@ -10030,7 +9425,7 @@ function AppRoot() {
       </NextHome>
       : mode === 'battle' ? <BattleApp acct={acct} onExit={toSolo} onNavigate={navigateNext} onProfile={()=>navigateNext('profile')} renderMenu={NextHome.Lobby?children=><NextHome page="battle" acct={acct} onLogout={()=>setAcct(null)} onGo={navigateNext}>{children}</NextHome>:undefined} />
       : mode === 'learn' ? <LearnApp acct={acct} onExit={goBack} init={modeArg} renderMenu={darkFrame('solo', 'next-legacy-skin ld-dark')} />
-      : mode === 'raidw' ? <WeeklyAuthorityGate acct={acct} onExit={goBack} renderMenu={darkFrame('solo', 'next-legacy-skin ld-dark')} />
+      : mode === 'raidw' ? <WeeklyRaidApp acct={acct} onExit={goBack} renderMenu={darkFrame('solo', 'next-legacy-skin ld-dark')} />
       : mode === 'cpu' ? <BattleApp acct={acct} cpuOnly onExit={()=>go('solo')} onNavigate={navigateNext} onProfile={()=>navigateNext('profile')} renderMenu={NextHome.Lobby?children=><NextHome page="solo" acct={acct} onLogout={()=>setAcct(null)} onGo={navigateNext}>{children}</NextHome>:undefined} />
       : (mode === 'solo' && NextHome.Lobby && !modeArg?.play && !modeArg?.menu) ? <NextHome page="solo" hub acct={acct} onLogout={()=>setAcct(null)} onGo={navigateNext} />
       : <FactorHunt renderMenu={NextHome.Lobby?(children,page="solo")=><NextHome page={page} acct={acct} onLogout={()=>setAcct(null)} onGo={navigateNext}><div className="next-legacy-menu">{children}</div></NextHome>:undefined} initialMenu={modeArg?.menu} acct={acct} onLogout={() => setAcct(null)} onBattle={() => go('battle')} onMode={(key,arg)=>key==='profile'?navigateNext(key):go(key,arg)} />}
