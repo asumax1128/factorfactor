@@ -111,8 +111,8 @@ const src = fs.readFileSync("index.html", "utf8");
     {
       for (const name of ["DailyApp", "NewDailyApp", "DailyFactory", "DailyV2", "completeDailySolo", "dailyProblems", "DailyMissionsView", "daily-ui.js", "ranking-daily", "mode === 'daily'"])
         assert(!src.includes(name), "removed from the page: " + name);
-      for (const f of ["daily-ui.js", "src/daily-ui.jsx", "src/daily-client.cjs", "ui-next/solo/dairymission.png", "ui-next/solo/dairymission.webp"]) assert(!fs.existsSync(f), "file removed: " + f);
-      for (const f of ["server/daily-play.cjs", "tests/daily-play.test.cjs", "firebase/daily-v2-rules.cjs", "src/daily-model.cjs"]) assert(fs.existsSync(f), "file kept: " + f);
+      for (const f of ["daily-ui.js", "src/daily-ui.jsx", "src/daily-client.cjs", "server/daily-play.cjs", "ui-next/solo/dairymission.png", "ui-next/solo/dairymission.webp"]) assert(!fs.existsSync(f), "file removed: " + f);
+      for (const f of ["firebase/daily-v2-rules.cjs", "src/daily-model.cjs"]) assert(fs.existsSync(f), "file kept: " + f);
       assert(!/DailyV2|daily-client/.test(fs.readFileSync("online-spark.js", "utf8") + fs.readFileSync("scripts/build-online-spark.cjs", "utf8")), "the daily client is not in the online bundle");
       if (fs.existsSync("dist/release-manifest.json")) assert.deepEqual(JSON.parse(fs.readFileSync("dist/release-manifest.json", "utf8")).files.map((f) => f.path).filter((f) => /daily|dairy/i.test(f)), [], "no daily file in the public artifact");
       const day = Number(new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, ""));

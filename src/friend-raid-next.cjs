@@ -1,5 +1,6 @@
 'use strict';
-const {enabled}=require('./weekly-run-next.cjs'),{tx}=require('./online-spark-client.cjs');
+const {tx}=require('./online-spark-client.cjs');
+function enabled(db,location){try{const u=new URL(db.ref().toString());return ['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)&&db.app.options.projectId==='demo-factorfactor-tower';}catch{return false}}
 const ROOT='games/factor/friendRaidNextV1',MATCHES='games/factor/onlineSparkV1/matches';
 const powers=Object.freeze({easy:{label:'よわい',k:.7,enabled:true},normal:{label:'ふつう',k:1,enabled:true},hard:{label:'つよい',k:1.4,enabled:true},oni:{label:'鬼',k:null,enabled:false}});
 function official(m,account){const members=Object.values(m?.members||{}),r=m?.receipt;

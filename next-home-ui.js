@@ -1974,16 +1974,15 @@
       return /* @__PURE__ */ React.createElement(Panel, { title: label }, /* @__PURE__ */ React.createElement(MetricGrid, null, /* @__PURE__ */ React.createElement(Stat, { label: "\u5BFE\u6226\u6570", value: integer(value.games) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u52DD\u5229", value: integer(value.w) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u6557\u5317", value: integer(value.l) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u5F15\u304D\u5206\u3051", value: integer(value.d) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u52DD\u7387", value: value.winRate === null ? "\u672A\u8A18\u9332" : value.winRate.toFixed(1) + "%" })));
     }
     return function Profile({ acct, stats, profile, onBack, onWardrobe }) {
-      var _a, _b, _c, _d, _e, _f, _g;
+      var _a, _b, _c, _d, _e, _f;
       const [muted] = H.useGameMute();
       const fb = useFbReady(), real = isReal(acct);
       const mine = useFbValue(fb.ready && real ? `raidw/${weekKey(now())}/dmg/${acct.key}` : null);
-      const authority = fb.ready && real && ((_a = window.NextAuthority) == null ? void 0 : _a.enabled(H.FB.db, window.location)), authorityAwards = useFbValue(authority ? `titleNextV1/awards/${acct.key}` : null), authoritySnapshot = useFbValue(authority ? `titleNextV1/snapshots/${acct.key}` : null);
       const data = model.read(stats, profile), L = data.exp === null ? null : levelOf(data.exp);
       const [tab, setTab] = React.useState("summary"), [gv, setGv] = React.useState(false), [detailOpen, setDetailOpen] = React.useState(false);
       const [clientTitles, setClientTitles] = React.useState(null), [titleSaveFailed, setTitleSaveFailed] = React.useState(false);
       React.useEffect(() => {
-        if (!real || !fb.ready || authority || !H.FB.db) return;
+        if (!real || !fb.ready || !H.FB.db) return;
         let live = true, timer = 0;
         const run = (retry) => TitleClient.sync({ db: H.FB.db, account: acct, computeBadgeIds: (st) => badgesOf(st).map((b) => b.id) }).then((r) => {
           if (!live) return;
@@ -1998,25 +1997,21 @@
           live = false;
           clearTimeout(timer);
         };
-      }, [real, acct.key, fb.ready, authority, (_b = profile == null ? void 0 : profile.easy) == null ? void 0 : _b.maxRating, (_c = profile == null ? void 0 : profile.normal) == null ? void 0 : _c.maxRating]);
-      const presentationStore = React.useMemo(() => {
-        var _a2;
-        return real && ((_a2 = window.TitlePresentationNext) == null ? void 0 : _a2.enabled(H.FB.db, window.location)) ? window.TitlePresentationNext.create({ db: H.FB.db, account: acct }) : null;
-      }, [real, acct.key, fb.ready]);
+      }, [real, acct.key, fb.ready, (_a = profile == null ? void 0 : profile.easy) == null ? void 0 : _a.maxRating, (_b = profile == null ? void 0 : profile.normal) == null ? void 0 : _b.maxRating]);
       const earned = /* @__PURE__ */ new Map();
       const visible = new Set(activeAchievements().map((b) => b.id));
       for (const b of badgesOf(stats || {})) if (visible.has(b.id)) earned.set(b.id, b.label);
-      for (const flags of [profile == null ? void 0 : profile.badges]) for (const [id, value] of Object.entries(flags || {})) if (value === true) earned.set(id, ((_d = titles.titles.find((t) => t.id === id)) == null ? void 0 : _d.name) || ((_e = nickOf(id)) == null ? void 0 : _e.label) || id);
+      for (const flags of [profile == null ? void 0 : profile.badges]) for (const [id, value] of Object.entries(flags || {})) if (value === true) earned.set(id, ((_c = titles.titles.find((t) => t.id === id)) == null ? void 0 : _c.name) || ((_d = nickOf(id)) == null ? void 0 : _d.label) || id);
       for (const [id] of earned) {
         const t = titles.titles.find((t2) => t2.id === id);
         if (t) earned.set(id, t.name);
       }
-      const invIds = authority ? [] : [...earned.keys()], invFlags = authority ? [Object.fromEntries(Object.entries((authoritySnapshot == null ? void 0 : authoritySnapshot.earned) || {}).map(([id, r]) => [id, { earned: true, at: r.at }])), authorityAwards] : [profile == null ? void 0 : profile.badges, ...clientTitles ? [Object.fromEntries(Object.entries(((_f = clientTitles.snapshot) == null ? void 0 : _f.earned) || {}).map(([id, r]) => [id, { earned: true, at: r.at }])), clientTitles.awards] : []];
+      const invIds = [...earned.keys()], invFlags = [profile == null ? void 0 : profile.badges, ...clientTitles ? [Object.fromEntries(Object.entries(((_e = clientTitles.snapshot) == null ? void 0 : _e.earned) || {}).map(([id, r]) => [id, { earned: true, at: r.at }])), clientTitles.awards] : []];
       const ffFlag = (stats == null ? void 0 : stats.ff) && stats.ff.v === 1 ? { factor_factor: { earned: true, at: Number.isFinite(stats.ff.at) && stats.ff.at > 0 ? stats.ff.at : void 0 } } : {};
       const invFlagsFF = [...invFlags, ffFlag];
       const hiddenNow = TitleCompat.read({ legacyEarned: invIds, flags: invFlagsFF, deriveHidden: true }).hiddenOwned && !TitleCompat.read({ legacyEarned: invIds, flags: invFlagsFF }).hiddenOwned;
       React.useEffect(() => {
-        if (!hiddenNow || authority || !real || !fb.ready || !H.FB.db || !stats || !Object.keys(stats).length || stats.ff) return;
+        if (!hiddenNow || !real || !fb.ready || !H.FB.db || !stats || !Object.keys(stats).length || stats.ff) return;
         H.FB.db.ref(`games/factor/accounts/${acct.key}/stats/ff`).transaction((old) => old || { v: 1, at: { ".sv": "timestamp" } }).catch(() => {
         });
       }, [hiddenNow, real, fb.ready, acct.key, !!(stats == null ? void 0 : stats.ff), !!(stats && Object.keys(stats).length)]);
@@ -2089,7 +2084,7 @@
         real,
         compatId: disp.state === "compat" ? disp.id : null,
         /* Ver.6.29: an equipped id whose title no longer exists (a removed title) is treated as NOT equipped everywhere. Read-time only: the saved slot is left as it is and is simply replaced the next time a title is equipped. */
-        current: shown ? { id: shown, label: labelOf(shown), inCatalog: !!((_g = window.TitleLabelsNext) == null ? void 0 : _g.of(shown)) } : null,
+        current: shown ? { id: shown, label: labelOf(shown), inCatalog: !!((_f = window.TitleLabelsNext) == null ? void 0 : _f.of(shown)) } : null,
         reasonOf: (id, isEarned) => TitleEquip.reason(id, { real, earned: isEarned, routeOf: routeOf(id, isEarned) }),
         onEquip: (id) => doEquip(id, false),
         onUnequip: (id) => doEquip(id, true)
@@ -2111,7 +2106,7 @@
       } }, label))), /* @__PURE__ */ React.createElement("div", { role: "tabpanel", id: "profile-" + tab, "aria-labelledby": "profile-tab-" + tab }, tab === "summary" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["easy", "normal"].map((d) => {
         const r = real ? profile === null && d === "normal" ? { value: null, note: "\u672A\u8A18\u9332" } : RatingDisplay.current(profile, stats, d) : { value: null, note: "" };
         return /* @__PURE__ */ React.createElement(Panel, { key: d, title: d === "easy" ? "\u30A4\u30FC\u30B8\u30FC" : "\u30CE\u30FC\u30DE\u30EB" }, /* @__PURE__ */ React.createElement(MetricGrid, null, /* @__PURE__ */ React.createElement(Stat, { label: "\u73FE\u5728\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0", value: RatingDisplay.format(r.value), note: r.note }), /* @__PURE__ */ React.createElement(Stat, { label: "\u6B74\u4EE3\u6700\u9AD8\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0", value: real ? RatingDisplay.format(RatingHistory.highest(profile, stats, [d])) : "\u2015" })));
-      })), /* @__PURE__ */ React.createElement(Panel, { title: "\u4FDD\u5B58\u6E08\u307F\u306E\u6210\u7E3E" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["maxStreak", "\u6700\u9AD8\u9023\u52DD"], ["perfects", "Perfect"], ["comebacks", "\u9006\u8EE2\u52DD\u3061"], ["tourWins", "\u5927\u4F1A\u512A\u52DD"], ["bestMs", "\u6700\u901F\u6B63\u89E3"], ["maxCombo", "\u6700\u5927\u30B3\u30F3\u30DC"]].map(([key, label]) => /* @__PURE__ */ React.createElement(Stat, { key, label, value: key === "bestMs" && data.metrics[key] !== null ? (data.metrics[key] / 1e3).toFixed(2) + "\u79D2" : integer(data.metrics[key]) }))), /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "\u5404\u7D2F\u7A4D\u5024\u306F\u65E2\u5B58\u306E\u4FDD\u5B58\u8A18\u9332\u3067\u3059\u3002\u4FDD\u5B58\u4E16\u4EE3\u306E\u7570\u306A\u308B\u5BFE\u6226\u6570\u3092\u8DB3\u3057\u5408\u308F\u305B\u307E\u305B\u3093\u3002")), /* @__PURE__ */ React.createElement(Panel, { title: "\u9031\u9593\u30DC\u30B9\u306E\u53C2\u52A0\u30FB\u8CA2\u732E" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["weeks", "\u53C2\u52A0\u9031\u6570"], ["kills", "\u8A0E\u4F10\u8CA2\u732E"], ["best", "\u904E\u53BB\u6700\u9AD8\u30C0\u30E1\u30FC\u30B8"], ["maxStreak", "\u6700\u9AD8\u9023\u7D9A\u53C2\u52A0\u9031"]].map(([key, label]) => /* @__PURE__ */ React.createElement(Stat, { key, label, value: integer(data.weekly[key]) })), /* @__PURE__ */ React.createElement(Stat, { label: "\u4ECA\u9031\u306E\u30C0\u30E1\u30FC\u30B8", value: integer(model.number(mine == null ? void 0 : mine.d)) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u4ECA\u9031\u306E\u51FA\u6483\u8A18\u9332", value: integer(model.number(mine == null ? void 0 : mine.s)), note: "\u5B8C\u8D70\u56DE\u6570\u3068\u306F\u5225\u306E\u8A18\u9332\u3067\u3059" })))), tab === "records" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0\u6226\u3068\u5F93\u6765\u306E\u8A18\u9332\u306F\u3001\u540C\u3058\u8A66\u5408\u3092\u542B\u3080\u53EF\u80FD\u6027\u304C\u3042\u308B\u305F\u3081\u5225\u3005\u306B\u8868\u793A\u3057\u307E\u3059\u3002"), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["easy", "normal"].map((d) => /* @__PURE__ */ React.createElement(Record, { key: d, label: (d === "easy" ? "\u30A4\u30FC\u30B8\u30FC" : "\u30CE\u30FC\u30DE\u30EB") + "\u30FB\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0\u5BFE\u6226", value: data.rated[d] }))), /* @__PURE__ */ React.createElement(Record, { label: "\u5F93\u6765\u306E\u5BFE\u6226\u8A18\u9332\uFF08\u4FDD\u5B58\u6E08\u307F\u901A\u7B97\uFF09", value: data.legacy }), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["A", "B", "C"].map((m) => /* @__PURE__ */ React.createElement(Record, { key: m, label: m + "\u65B9\u5F0F\uFF08\u5F93\u6765\u306E\u4FDD\u5B58\u8A18\u9332\uFF09", value: data.modes[m] }))), /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "B\u65B9\u5F0F\u306F\u5171\u6709\u3059\u308Bstats.B\u3092\u4E00\u5EA6\u3060\u3051\u8868\u793A\u3057\u3066\u3044\u307E\u3059\u3002\u6B20\u640D\u3057\u305F\u52DD\u6557\u306F0\u3068\u4EEE\u5B9A\u3057\u307E\u305B\u3093\u3002"), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["easy", "normal"].map((d) => /* @__PURE__ */ React.createElement(Record, { key: d, label: (d === "easy" ? "\u30A4\u30FC\u30B8\u30FC" : "\u30CE\u30FC\u30DE\u30EB") + "\u30FB\u30B4\u30FC\u30B9\u30C8\uFF0FBOT\u8A18\u9332", value: data.ghosts[d] }))), real && GhostHistory && /* @__PURE__ */ React.createElement("section", { className: "next-fold", "data-detail-fold": true }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "next-fold-toggle", "data-detail-toggle": true, "aria-expanded": detailOpen, "aria-controls": "profile-detail-body", onClick: () => setDetailOpen((o) => !o) }, "\u8A73\u7D30\u306A\u6210\u7E3E\u3092\u898B\u308B"), detailOpen && /* @__PURE__ */ React.createElement("div", { id: "profile-detail-body", "data-detail-body": true }, /* @__PURE__ */ React.createElement(GhostHistory, { acct: { key: acct.key, name: acct.name }, stats: stats || {} })))), tab === "rewards" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "\u79F0\u53F7\u30FB\u5B9F\u7E3E" }, titleSaveFailed && /* @__PURE__ */ React.createElement("p", { role: "status", className: "next-note", "data-title-save-failed": true }, "\u65B0\u79F0\u53F7\u306E\u4FDD\u5B58\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u901A\u4FE1\u72B6\u614B\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002"), /* @__PURE__ */ React.createElement(TitleInventory, { presentationStore, accountKey: acct.key, muted, earnedIds: invIds, flags: invFlagsFF, equipped: shown, equip: equipUi, iconOf })), /* @__PURE__ */ React.createElement(Panel, { title: "\u304D\u305B\u304B\u3048\u88C5\u5099" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["tile", "\u30BF\u30A4\u30EB"], ["bg", "\u80CC\u666F"], ["fx", "\u30A8\u30D5\u30A7\u30AF\u30C8"]].map(([key, label]) => {
+      })), /* @__PURE__ */ React.createElement(Panel, { title: "\u4FDD\u5B58\u6E08\u307F\u306E\u6210\u7E3E" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["maxStreak", "\u6700\u9AD8\u9023\u52DD"], ["perfects", "Perfect"], ["comebacks", "\u9006\u8EE2\u52DD\u3061"], ["tourWins", "\u5927\u4F1A\u512A\u52DD"], ["bestMs", "\u6700\u901F\u6B63\u89E3"], ["maxCombo", "\u6700\u5927\u30B3\u30F3\u30DC"]].map(([key, label]) => /* @__PURE__ */ React.createElement(Stat, { key, label, value: key === "bestMs" && data.metrics[key] !== null ? (data.metrics[key] / 1e3).toFixed(2) + "\u79D2" : integer(data.metrics[key]) }))), /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "\u5404\u7D2F\u7A4D\u5024\u306F\u65E2\u5B58\u306E\u4FDD\u5B58\u8A18\u9332\u3067\u3059\u3002\u4FDD\u5B58\u4E16\u4EE3\u306E\u7570\u306A\u308B\u5BFE\u6226\u6570\u3092\u8DB3\u3057\u5408\u308F\u305B\u307E\u305B\u3093\u3002")), /* @__PURE__ */ React.createElement(Panel, { title: "\u9031\u9593\u30DC\u30B9\u306E\u53C2\u52A0\u30FB\u8CA2\u732E" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["weeks", "\u53C2\u52A0\u9031\u6570"], ["kills", "\u8A0E\u4F10\u8CA2\u732E"], ["best", "\u904E\u53BB\u6700\u9AD8\u30C0\u30E1\u30FC\u30B8"], ["maxStreak", "\u6700\u9AD8\u9023\u7D9A\u53C2\u52A0\u9031"]].map(([key, label]) => /* @__PURE__ */ React.createElement(Stat, { key, label, value: integer(data.weekly[key]) })), /* @__PURE__ */ React.createElement(Stat, { label: "\u4ECA\u9031\u306E\u30C0\u30E1\u30FC\u30B8", value: integer(model.number(mine == null ? void 0 : mine.d)) }), /* @__PURE__ */ React.createElement(Stat, { label: "\u4ECA\u9031\u306E\u51FA\u6483\u8A18\u9332", value: integer(model.number(mine == null ? void 0 : mine.s)), note: "\u5B8C\u8D70\u56DE\u6570\u3068\u306F\u5225\u306E\u8A18\u9332\u3067\u3059" })))), tab === "records" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0\u6226\u3068\u5F93\u6765\u306E\u8A18\u9332\u306F\u3001\u540C\u3058\u8A66\u5408\u3092\u542B\u3080\u53EF\u80FD\u6027\u304C\u3042\u308B\u305F\u3081\u5225\u3005\u306B\u8868\u793A\u3057\u307E\u3059\u3002"), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["easy", "normal"].map((d) => /* @__PURE__ */ React.createElement(Record, { key: d, label: (d === "easy" ? "\u30A4\u30FC\u30B8\u30FC" : "\u30CE\u30FC\u30DE\u30EB") + "\u30FB\u30EC\u30FC\u30C6\u30A3\u30F3\u30B0\u5BFE\u6226", value: data.rated[d] }))), /* @__PURE__ */ React.createElement(Record, { label: "\u5F93\u6765\u306E\u5BFE\u6226\u8A18\u9332\uFF08\u4FDD\u5B58\u6E08\u307F\u901A\u7B97\uFF09", value: data.legacy }), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["A", "B", "C"].map((m) => /* @__PURE__ */ React.createElement(Record, { key: m, label: m + "\u65B9\u5F0F\uFF08\u5F93\u6765\u306E\u4FDD\u5B58\u8A18\u9332\uFF09", value: data.modes[m] }))), /* @__PURE__ */ React.createElement("p", { className: "next-note" }, "B\u65B9\u5F0F\u306F\u5171\u6709\u3059\u308Bstats.B\u3092\u4E00\u5EA6\u3060\u3051\u8868\u793A\u3057\u3066\u3044\u307E\u3059\u3002\u6B20\u640D\u3057\u305F\u52DD\u6557\u306F0\u3068\u4EEE\u5B9A\u3057\u307E\u305B\u3093\u3002"), /* @__PURE__ */ React.createElement("div", { className: "next-profile-columns" }, ["easy", "normal"].map((d) => /* @__PURE__ */ React.createElement(Record, { key: d, label: (d === "easy" ? "\u30A4\u30FC\u30B8\u30FC" : "\u30CE\u30FC\u30DE\u30EB") + "\u30FB\u30B4\u30FC\u30B9\u30C8\uFF0FBOT\u8A18\u9332", value: data.ghosts[d] }))), real && GhostHistory && /* @__PURE__ */ React.createElement("section", { className: "next-fold", "data-detail-fold": true }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "next-fold-toggle", "data-detail-toggle": true, "aria-expanded": detailOpen, "aria-controls": "profile-detail-body", onClick: () => setDetailOpen((o) => !o) }, "\u8A73\u7D30\u306A\u6210\u7E3E\u3092\u898B\u308B"), detailOpen && /* @__PURE__ */ React.createElement("div", { id: "profile-detail-body", "data-detail-body": true }, /* @__PURE__ */ React.createElement(GhostHistory, { acct: { key: acct.key, name: acct.name }, stats: stats || {} })))), tab === "rewards" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Panel, { title: "\u79F0\u53F7\u30FB\u5B9F\u7E3E" }, titleSaveFailed && /* @__PURE__ */ React.createElement("p", { role: "status", className: "next-note", "data-title-save-failed": true }, "\u65B0\u79F0\u53F7\u306E\u4FDD\u5B58\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u901A\u4FE1\u72B6\u614B\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002"), /* @__PURE__ */ React.createElement(TitleInventory, { accountKey: acct.key, muted, earnedIds: invIds, flags: invFlagsFF, equipped: shown, equip: equipUi, iconOf })), /* @__PURE__ */ React.createElement(Panel, { title: "\u304D\u305B\u304B\u3048\u88C5\u5099" }, /* @__PURE__ */ React.createElement(MetricGrid, null, [["tile", "\u30BF\u30A4\u30EB"], ["bg", "\u80CC\u666F"], ["fx", "\u30A8\u30D5\u30A7\u30AF\u30C8"]].map(([key, label]) => {
         const id = skin == null ? void 0 : skin[key], item = skinCatalog[key].find((x) => x.id === id);
         return /* @__PURE__ */ React.createElement(Stat, { key, label, value: id ? (item == null ? void 0 : item.name) || id : "\u672A\u8A18\u9332" });
       }))))), gv && GhostBattlePanel && /* @__PURE__ */ React.createElement(GhostBattlePanel, { acctKey: acct.key, onClose: () => setGv(false) }));
@@ -2187,26 +2182,10 @@
       }, [enabled]);
       const wk = weekKey(now());
       useEffect(() => {
-        var _a;
         if (!fb.ready || !enabled) return;
         let active = true;
         const vals = {}, done = /* @__PURE__ */ new Set(), subs = [];
         setData({ wk, status: "loading" });
-        if ((_a = window.NextAuthority) == null ? void 0 : _a.enabled(FB.db, window.location)) {
-          const r = FB.db.ref(`games/factor/nextAuthorityV1/weekly/${wk}/public`), f = (s) => {
-            if (active) {
-              const v = s.val();
-              setData((v == null ? void 0 : v.enabled) ? { wk, status: "authority", authority: v } : { wk, status: "preparing" });
-            }
-          };
-          r.on("value", f, (e) => {
-            if (active) setData({ wk, status: "error" });
-          });
-          return () => {
-            active = false;
-            r.off("value", f);
-          };
-        }
         for (const key of ["meta", "dmg"]) {
           const ref = FB.db.ref(`games/factor/raidw/${wk}/${key}`);
           const f = (s) => {
@@ -2230,10 +2209,6 @@
       }, [fb.ready, wk, retry, enabled]);
       if (fb.err) return { status: "error", retry: () => setRetry((x) => x + 1) };
       if (!fb.ready || (data == null ? void 0 : data.wk) !== wk) return { status: "loading" };
-      if (data.status === "authority") {
-        const v = data.authority, base = weeklyInfo(wk, {}, v.meta, {}), info2 = { ...base, hp: v.hp, hpMax: v.hpMax, dead: !!v.kill, revived: !!v.revived };
-        return { status: "ready", info: info2, boss: bossForm(info2.boss, info2.revived) };
-      }
       if (data.status !== "ready") return { ...data, retry: () => setRetry((x) => x + 1) };
       const info = weeklyInfo(wk, data.dmg, data.meta);
       if (!Number.isFinite(info.hp) || !Number.isFinite(info.hpMax) || info.hpMax <= 0) return { status: "error", retry: () => setRetry((x) => x + 1) };

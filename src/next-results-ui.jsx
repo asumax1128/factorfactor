@@ -1,4 +1,3 @@
-import {AuthorityWeekly} from './authority-weekly-ui.jsx';
 import {LegacySpectator} from './legacy-spectator-next.jsx';
 import {Help} from './next-help-ui.jsx';
 import {TitleCinematic} from './title-inventory-ui.jsx';
@@ -28,4 +27,4 @@ function BDetails({game,report,names={},me}){
  <details><summary>得点イベントの詳細</summary><ol>{r.rows.slice(1).map(e=><li key={e.id}>#{e.id} {((e.at-r.startAt)/1000).toFixed(1)}秒：{label(e.uid)} ＋{e.gain}点 ／ {ids.map(u=>`${label(u)} ${e.scores[u]}点`).join('・')}</li>)}</ol></details>
  </section>;
 }
-window.NextResults={ResultShell,ResultDetails,ResultButton,ResultActions,ReviewCard,TitleReveal,wordOf,MinimalSummary,BattleSummary,SoloSummary,SoloResultModel,ResultModel,AuthorityWeekly,LegacySpectator,BDetails,Spectator,TitleCinematic,Help,buildB:BResult.build};
+window.NextResults={ResultShell,ResultDetails,ResultButton,ResultActions,ReviewCard,TitleReveal,wordOf,MinimalSummary,BattleSummary,SoloSummary,SoloResultModel,ResultModel,LegacySpectator,BDetails,Spectator,TitleCinematic,Help,buildB:BResult.build};

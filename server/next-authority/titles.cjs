@@ -35,12 +35,4 @@ function evaluate({account,snapshot,onlineState={},weeklyStates=[],existing={},n
  const state=Compat.read({flags:[awards],equipped:snapshot.equipped});if(state.fiveStarCount>=15&&!awards[Catalog.hidden.id])awards[Catalog.hidden.id]={earned:true,at:now,dateWasUnknown:true,dateOrigin:'authority-confirmed-at',source:'15 distinct stored five-star IDs'};
  return{awards,equipped:snapshot.equipped,archived:state.archived,proofs:Object.fromEntries([...proofs].filter(([id])=>allowed.has(id))),rejected:proposal.rejected,revealRulesActivated:false};
 }
-async function reconcile({database,account}){
- const Store=require('./emulator-store.cjs');Store.assertEmulator(database);const{ref,get}=require('firebase/database');
- if(!/^a[a-z0-9_]+$/.test(account))throw Error('INVALID_ACCOUNT');
- const now=await Store.create({database}).clock(),snapshot=(await get(ref(database,`games/factor/titleNextV1/snapshots/${account}`))).val();Cut.validate(snapshot,account);
- const onlineState=(await get(ref(database,'games/factor/onlineRatedV2/privateState'))).val()||{},weeks=(await get(ref(database,Store.ROOT+'/weekly'))).val()||{};
- const weeklyStates=Object.values(weeks).map(v=>v.state).filter(w=>w?.sourceHash===require('./weekly.cjs').sourceHash),target=ref(database,`games/factor/titleNextV1/awards/${account}`);
- return Store.atomic(target,existing=>evaluate({account,snapshot,onlineState,weeklyStates,existing:existing||{},now}).awards);
-}
-module.exports={evaluate,reconcile};
+module.exports={evaluate};
