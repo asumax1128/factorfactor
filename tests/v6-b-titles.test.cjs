@@ -69,7 +69,7 @@ test("weekly titles: 500 support points, 20 completed sorties (Ver.6.39: the log
   assert.equal(has({ login: { cards: 7, n: 100 } }, "lb_cards7") || has({ login: { cards: 7, n: 100 } }, "lb100"), false, "a saved login record grants nothing");
   assert.equal(has({ wk: { weeks: 30, supRuns: 30 } }, "wk_runs20"), false, "other weekly counters never stand in for completed sorties");
   assert.match(html, /if \(a2Completed\) W\.runs = \(W\.runs \|\| 0\) \+ 1;/);
-  assert.match(html, /\n    W\.runs=\(W\.runs\|\|0\)\+1;\n/);
+  assert.equal(html.match(/W\.runs\s*=[^=]/g).length, 1, "only the real sortie result counts a run (the development copy devAward is gone since Ver.6.49)");
 });
 test("the new titles only ADD: nothing an old holder had changes, and a held equipped title stays", async () => {
   const w = world({ games: 40, maxStreak: 12, handiWins: 1, nick: "handi", vs: { x: { w: 1 } } });
