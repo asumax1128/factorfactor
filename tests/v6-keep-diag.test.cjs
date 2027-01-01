@@ -9,7 +9,7 @@ const code = cut("const BADGES = [", "function AchievementAuditPanel") + "\n" + 
 function world({ initial = { games: 1 }, keep = Keep, db = true } = {}) {
   const store = { value: clone(initial), writes: 0 }, warns = [];
   const sandbox = {
-    window: keep === null ? {} : { TitleKeepNext: keep },
+    window: { StatsOrderNext: require("../src/stats-order-next.cjs"), ...(keep === null ? {} : { TitleKeepNext: keep }) },
     console: { warn: (...a) => warns.push(a.join(" ")) },
     titleLabelOf: (id) => Labels.resolve(id, null), isReal: (a) => !!(a && a.key), DBX: null, RATING_INIT: 1500, jstDate: (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), fbNow: () => Date.now(), SEASON0: "2026-10", seasonKey: () => "2026-10", seasonReset: (r) => r,
     FX: { band() {}, confetti() {} }, fxSound() {}, setTimeout: (f) => f(),

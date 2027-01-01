@@ -18,6 +18,7 @@ assert(fn.startsWith("async function recordMatch"));
 async function codeAudit() {
   let stats = { rating: 1500, games: 0, season: "2026-10" };
   const scope = vm.createContext({
+    window: { StatsOrderNext: require("../src/stats-order-next.cjs") },
     DBX: null,
     RATING_INIT: 1500, jstDate: (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), fbNow: () => Date.now(),
     seasonKey: () => "2026-10",
