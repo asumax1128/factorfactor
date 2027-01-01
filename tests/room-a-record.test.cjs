@@ -133,9 +133,26 @@ test("the pending list: one entry per match and account, foreign and finished ma
   assert.equal(d({ phase: "play", gid: "G" }, null), "wait"); assert.equal(d({ phase: "play", gid: "H" }, res), "ready", "a rematch has started: the result is still received"); assert.equal(d({ phase: "play", gid: "H" }, null), "gone"); assert.equal(d({ phase: "closed" }, null), "gone"); assert.equal(d(null, null), "gone");
   assert.equal(d({ phase: "tour", round: 0, rounds: [[{ gid: "G" }]] }, null), "wait"); assert.equal(d({ phase: "tour", round: 1, rounds: [[{ gid: "G" }], [{ gid: "Z" }]] }, null), "gone");
   assert.equal(d(null, res, { ...e, acct: "ab" }), "other"); assert.equal(d(null, { rank: { x: 1 }, at: 1 }), "other");
-  assert.equal(RA.matchTime(e, res, T0 + 2), T0 + 1); assert.equal(RA.matchTime(e, { at: T0 - 1 }, T0), null); assert.equal(RA.matchTime(e, { at: T0 + 99999 }, T0), null);
+  assert.equal(RA.matchTime(e, res, T0 + 2), T0 + 1); assert.equal(RA.matchTime(e, { at: T0 - 15001 }, T0), null); assert.equal(RA.matchTime(e, { at: T0 - 1 }, T0), T0 - 1, 'left during the countdown'); assert.equal(RA.matchTime(e, { at: T0 + 99999 }, T0), null);
 });
 test("page wiring: rooms and tournaments in A mode go through RoomA; the room's own data keeps its rules", () => {
   assert.match(html, /return <RoomA key=\{m\.gid\}/); assert.match(html, /const Play = practice \? BattleGame : RoomA;/); assert.match(html, /<BattleGame \{\.\.\.props\} state=\{\{ \.\.\.state, rules: 'b2' \}\}/);
   assert(!/\['claims', 'ev', 'live', 'result', 'ko'\]\.map\(p => fref\(`rooms\/\$\{code\}/.test(cut("async function startMatch", "const tourRoundLabel")), "starting the next match keeps the earlier results");
+});
+
+test('leaving on purpose: the ranks of the page, always a loss for the one who left, and nobody waits for a match without players', () => {
+  const RA = require('../src/room-a-record.cjs'), page = (ids, sc, winner) => {   // BattleGame.writeResult, as it is in the page
+    const rank = {}, order = [...ids].sort((a, b) => (a === winner ? -1 : b === winner ? 1 : 0) || (sc[b] || 0) - (sc[a] || 0));
+    order.forEach((u, i) => { const p = order[i - 1]; rank[u] = (i > 0 && p !== winner && (sc[u] || 0) === (sc[p] || 0)) ? rank[p] : i + 1; }); return rank;
+  };
+  for (const pts of [[0, 0, 0, 0], [10, 20, 20, 5], [50, 50, 0, 0], [7, 30, 2, 2]]) for (const winner of ['a', 'b', 'c', 'd']) { const ids = ['a', 'b', 'c', 'd'], sc = Object.fromEntries(ids.map((u, i) => [u, pts[i]])); assert.deepEqual(RA.exitResult({ ids, sc, winner, at: 1 }).rank, page(ids, sc, winner)); }
+  const r = (rank, o = {}) => ({ winner: 'a', rank, ...o }), L = (x) => { const y = RA.asLoss(x, 'a'); return [y.rank, y.winner, !!y.draw]; };
+  assert.deepEqual(L(r({ a: 1, b: 2, c: 3 })), [{ a: 2, b: 1, c: 3 }, 'b', false]);
+  assert.deepEqual(L(r({ a: 1, b: 1 }, { winner: '', draw: true })), [{ a: 2, b: 1 }, 'b', false]);
+  assert.deepEqual(L(r({ a: 1, b: 2, c: 2 })), [{ a: 3, b: 1, c: 1 }, '', false]);
+  const lost = r({ a: 2, b: 1 }); assert.equal(RA.asLoss(lost, 'a'), lost, 'already a loss: untouched'); assert.equal(RA.asLoss(null, 'a'), null);
+  const e = { uid: 'a', quit: 1000, state: { players: ['a', 'b', 'c'] } }, go = (x, o, now = 20000) => RA.abandoned({ ...e, ...x }, o, now);
+  assert.equal(go({}, { what: 'wait', players: { b: {} }, ko: {} }), false, 'someone plays on'); assert.equal(go({}, { what: 'wait', players: { b: {} }, ko: { b: 1 } }), true);
+  assert.equal(go({}, { what: 'wait', players: null, ko: null }), true); assert.equal(go({}, { what: 'wait', players: null }, 5000), false, 'not at once'); assert.equal(go({}, { what: 'gone' }, 1001), true);
+  assert.equal(go({ quit: undefined }, { what: 'gone' }), false, 'a reload is not a leave');
 });

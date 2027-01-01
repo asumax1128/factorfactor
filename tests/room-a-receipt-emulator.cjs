@@ -15,6 +15,15 @@ const { start, sleep, DAY, jst, assert } = require('./room-b2-emulator-lib.cjs')
     const seen = await Promise.all(['result', 'claims', 'live', 'ko'].map((p) => me.db.ref(`${base}/${p}/G1`).get())); assert.equal(seen[0].val().winner, me.uid); assert.equal(seen[1].val()[0].uid, me.uid);
     assert.equal((await me.db.ref(base + '/state').get()).val().gid, 'G2'); await assertFails(me.db.ref(`${base}/result/G1/winner`).set(other.uid));
     console.log('PASS rules (unchanged): the next match starts without deleting the earlier result; a player who left can still read it and cannot change it');
+    // leaving on purpose: the page marks itself as left, then writes the result while it is still in the list of players
+    await me.db.ref(`${base}/players/${me.uid}`).set({ name: 'Me', joinedAt: 2 });
+    const once = (path, v) => me.db.ref(path).transaction((cur) => (cur ? undefined : v));
+    assert.equal((await once(`${base}/ko/G2/${me.uid}`, { at: Date.now(), left: true })).committed, true);
+    const exit = require('../src/room-a-record.cjs').exitResult({ ids: [other.uid, me.uid], sc: { [other.uid]: 0, [me.uid]: 30 }, winner: other.uid, at: Date.now() });
+    assert.equal((await once(`${base}/result/G2`, exit)).committed, true); assert.equal((await once(`${base}/result/G2`, { ...exit, winner: me.uid })).committed, false);
+    await me.db.ref(`${base}/players/${me.uid}`).remove(); const left = (await me.db.ref(`${base}/result/G2`).get()).val(); assert.deepEqual([left.winner, left.rank[me.uid]], [other.uid, 2]);
+    await assertFails(me.db.ref(`${base}/result/G3`).set(exit));
+    console.log('PASS leaving (rules unchanged): the leaving player writes its own exit and the result once, and reads it after leaving');
     // the result screen, a second tab and a retry at the same time
     const a = E.bind(me.db), b = E.bind(me.db), second = await E.open();
     await E.env.withSecurityRulesDisabled((c) => set(ref(c.database(), `games/factor/logins/aa/${second.uid}`), 'x'));

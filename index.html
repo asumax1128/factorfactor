@@ -6353,6 +6353,7 @@ function useTick(ms, on) {
 }
 /* データベースの「値」を購読する。path が変わったら付け替える */
 const FBV_PRIME = {};   // Ver.6.50：先に読み終えた値（結果と回答がばらばらに届いて、途中の内容を保存しないため）。A方式の入り直し・遅れた受領だけが使う
+const FBV_FIX = {};     // 自分で退出したA方式の試合の結果だけ：自分の負けとして読む
 function useFbValue(path) {
   const [val, setVal] = useState(() => path && path in FBV_PRIME ? FBV_PRIME[path] : null);
   const db = dbOf();
@@ -6363,7 +6364,7 @@ function useFbValue(path) {
     ref.on('value', fn, () => {});
     return () => ref.off('value', fn);
   }, [path, db]);
-  return val;
+  return path && FBV_FIX[path] ? FBV_FIX[path](val) : val;
 }
 
 /* ---------- 同じ問題を作るための「種」つき乱数 ---------- */
@@ -7240,10 +7241,29 @@ function aFacts(e, claimsV) {
   const st = e.state, bank = makeBank(st.seed, DIFFICULTY_CONFIG[st.diff || 'easy'].tileCount), ids = b2List(st.players);
   return window.RoomARecord.facts({ claims: claimsArr(claimsV), miss: e.miss || 0, me: e.uid, ids, startAt: st.startAt, nextDelay: A_NEXT_DELAY, score: c => scoreA(bank, c, ids, DIFFICULTY_CONFIG[st.diff || 'easy'].clearCount, st.handi || {}).sc });
 }
-// 結果が出なかった試合・自分でやめた試合：試合ログの「開始」を取り消す（あとの連勝の妨げにしない）
+// 結果が出なかった試合：試合ログの「開始」を取り消す（あとの連勝の妨げにしない）
 function aVoid(acct, code, gid) {
   const ML = window.MatchLogNext; if (!ML || !FB.db) return;
   FB.db.ref(`games/factor/accounts/${acct.key}/stats`).transaction(s => { if (s && ML.has(s, `r-${code}-${gid}`)) ML.voidOpen(s, { id: `r-${code}-${gid}` }); return s; }).catch(() => {});
+}
+const aScore = (st, claimsV) => scoreA(makeBank(st.seed, DIFFICULTY_CONFIG[st.diff || 'easy'].tileCount), claimsArr(claimsV), b2List(st.players), DIFFICULTY_CONFIG[st.diff || 'easy'].clearCount, st.handi || {});
+// 自分で退出した試合は負け。結果の読み方をここで決める（残った人の試合で自分が最高点でも負け／だれも残らず結果が無いときは local を使う）
+function aQuitFix(code, gid, me, local, quit) {   // quit = 退出した時刻。それより前に終わっていた試合は、そのままの結果
+  let from, to; const key = `rooms/${code}/result/${gid}`;
+  FBV_FIX[key] = v => { const r = v || local || null; if (r !== from) { from = r; to = r && r.at < quit ? r : window.RoomARecord.asLoss(r, me); } return to === undefined ? r : to; };
+}
+/* 退出：名簿から抜ける前に、自分を「退出」にする（抜けたまま8秒たつと、相手の画面が書くものと同じ）。残りが1人以下になったら、同じ規則の結果もここで書く。
+   どちらも先に書いた方だけが残る。書けなくても、相手の画面（または控えからの受け取り）が引き継ぐ */
+async function aExit(code, state, me) {
+  const gid = state.gid, ids = b2List(state.players);
+  await fref(`rooms/${code}/ko/${gid}/${me}`).transaction(cur => cur ? undefined : { at: TSV(), left: true });
+  const [res, claimsV, , ko] = await aReads(code, gid);
+  if (res) return;
+  const out = { ...(ko || {}), [me]: (ko || {})[me] || { at: fbNow(), left: true } }, alive = ids.filter(u => !out[u]);
+  if (alive.length > 1) return;
+  const winner = alive[0] || ids.filter(u => u !== me).sort((a, b) => ((out[b] || {}).at || 0) - ((out[a] || {}).at || 0))[0], sc = aScore(state, claimsV);
+  let aResult = null; try { aResult = window.OnlineSpark?.buildAResult?.(sc, claimsArr(claimsV), ids, state.startAt, A_NEXT_DELAY); } catch (e) {}
+  await fref(`rooms/${code}/result/${gid}`).transaction(cur => cur ? undefined : { ...window.RoomARecord.exitResult({ ids, sc: sc.sc, winner, at: TSV() }), ...(aResult && aResult.events.length ? { aResult } : {}) });
 }
 const A_SAVING = {};   // 保存の確認中（結果画面を閉じても続ける）
 async function aConfirm(acct, gid, tries = 8) {
@@ -7266,12 +7286,21 @@ async function roomAPending(acct, dismissed, dead, note) {
     let st, vals;
     try { st = (await Promise.race([fref(`rooms/${code}/state`).get(), new Promise((_, rej) => setTimeout(() => rej(Error('timeout')), 6000))])).val(); vals = await aReads(code, gid); } catch (x) { continue; }   // 読めなかった：残して次回
     if (dead()) return null;
-    const d = RA.decide(e, { state: st, result: vals[0] });
+    let d = RA.decide(e, { state: st, result: vals[0] }), local = null;
+    if (e.quit && (d === 'wait' || d === 'gone')) {                  // 退出したあと、だれも試合を終わらせていない：自分の負けだけを受け取る
+      let pl = null; try { pl = (await Promise.race([fref(`rooms/${code}/players`).get(), new Promise((_, rej) => setTimeout(() => rej(Error('timeout')), 6000))])).val(); } catch (x) { continue; }
+      if (dead()) return null;
+      if (RA.abandoned(e, { what: d, players: pl, ko: vals[3] }, fbNow())) {
+        const ids = b2List(e.state.players), sc = aScore(e.state, vals[1]).sc, winner = ids.filter(u => u !== e.uid).sort((a, b) => (sc[b] || 0) - (sc[a] || 0))[0];
+        local = RA.exitResult({ ids, sc, winner, at: e.quit }); d = 'ready';
+      }
+    }
     if (d === 'wait') continue;
     if (d === 'gone' || d === 'other') { RA.drop(gid, e.acct); aVoid(acct, code, gid); continue; }
-    if (fbNow() - vals[0].at < 5000) continue;                       // 出たばかり：別のタブの対戦画面が保存する時間を待つ
+    if (!e.quit && fbNow() - vals[0].at < 5000) continue;                       // 出たばかり：別のタブの対戦画面が保存する時間を待つ
     try { const c = await Promise.race([b2Confirm(acct, gid), new Promise(res => setTimeout(() => res(null), 8000))]); if (dead()) return null; if (!c) continue; if (c.ok) { RA.drop(gid, e.acct); continue; } } catch (x) { continue; }   // もう保存ずみなら、何も出さずに片づける
-    const at = RA.matchTime(e, vals[0], fbNow());
+    if (e.quit) aQuitFix(code, gid, e.uid, local, e.quit);
+    const at = RA.matchTime(e, vals[0] || local, fbNow());
     B2_RCPT.at[gid] = at; delete B2_RCPT.failed[gid];
     B2_RCPT.a[gid] = aFacts(e, vals[1]); aPrime(code, gid, vals);
     return { a: true, e, game: null, at };
@@ -7281,7 +7310,7 @@ async function roomAPending(acct, dismissed, dead, note) {
 function RoomA(props) {
   const { code, state, acct, onLeave } = props, gid = state.gid, RA = window.RoomARecord, me = myUid();
   const real = !!(acct && isReal(acct) && FB.db && FB.uid), mounted = useRef(null);
-  if (!mounted.current) { const old = real ? RA.find(gid, acct.key) : null; mounted.current = { old, wait: !!old || fbNow() >= state.startAt }; }
+  if (!mounted.current) { const old = real ? RA.find(gid, acct.key) : null; mounted.current = { old, wait: !!old || fbNow() >= state.startAt }; if (old && old.quit) aQuitFix(code, gid, me, null, old.quit); }   // 退出した試合に入り直しても、負けのまま
   const [ready, setReady] = useState(!mounted.current.wait);   // 始まる前に入った試合は、そのまま表示する
   const result = useFbValue(`rooms/${code}/result/${gid}`), claims = useFbValue(`rooms/${code}/claims/${gid}`), lock = useFbValue(real ? `rooms/${code}/live/${gid}/${me}/lock` : null);
   const resultRef = useRef(null); resultRef.current = result || resultRef.current;
@@ -7290,8 +7319,10 @@ function RoomA(props) {
   useEffect(() => {
     if (ready) return;
     let dead = false, timer = null;
-    const go = () => aReads(code, gid).then(vals => {
+    const again = mounted.current.old && mounted.current.old.quit;   // 通信できないまま退出した人が先に戻った：「退出」を書き直す
+    const go = () => (again ? aExit(code, state, me) : Promise.resolve()).then(() => aReads(code, gid)).then(vals => {
       if (dead) return;
+      if (again && !vals[0]) { timer = setTimeout(go, 2500); return; }   // 負けが決まっている：回答には戻らず、残った人の試合が終わるのを待つ
       aPrime(code, gid, vals); keepFacts(vals[1]);
       if (vals[0]) { resultRef.current = vals[0]; B2_RCPT.at[gid] = RA.matchTime({ state }, vals[0], fbNow()); }   // もう終わっていた試合：実際の試合時刻で記録する
       setReady(true);
@@ -7312,9 +7343,20 @@ function RoomA(props) {
   // お手つきの回数（再読み込みしても失わないように控える）：自分の lock の時刻が変わるたびに1回
   useEffect(() => { if (!real || !lock) return; const e = RA.find(gid, acct.key); if (e && lock > (e.lock || 0)) RA.put({ ...e, lock, miss: (e.miss || 0) + 1 }); }, [lock]);
   useEffect(() => { if (real && ready && resultRef.current) aConfirm(acct, gid); }, [ready, !!result]);
-  const quit = () => { if (real && !resultRef.current) { RA.drop(gid, acct.key); aVoid(acct, code, gid); } onLeave(); };   // 自分でやめた試合は従来どおり記録しない
-  if (!ready) return <BattleSurface><div className="text-center font-bold" role="status" style={{ color: '#AAB6E0', margin: 'auto' }}>受信しています…<div className="mt-4"><button className="v7-bar-btn" onClick={() => onLeave()}>もどる</button></div></div></BattleSurface>;
-  return <BattleGame {...props} state={{ ...state, rules: 'b2' }} onLeave={quit} />;
+  // 自分で退出：確認の文言どおり負け。再読み込みで抜けた試合と同じ結果付けで、対戦画面がふだんどおり保存する（Ver.6.50）。
+  // 保存の途中で抜けても控えが残るので、オンライン対戦のトップで受け取り直す。通信できないときは待たずに抜ける
+  const [quitting, setQuitting] = useState(false), left = useRef(false), alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  const quit = async () => {
+    if (resultRef.current) { onLeave(); return; }
+    if (left.current) return; left.current = true; setQuitting(true);
+    if (real) { const e = RA.find(gid, acct.key) || { code, gid, uid: FB.uid, acct: acct.key, at: Date.now(), miss: 0, lock: 0, state: JSON.parse(JSON.stringify(state)) }; const at = e.quit || fbNow(); RA.put({ ...e, quit: at }); aQuitFix(code, gid, me, null, at); }
+    if (FB.conn !== false) await Promise.race([aExit(code, state, me).then(() => new Promise(res => setTimeout(res, 150))).catch(() => {}), new Promise(res => setTimeout(res, 3000))]);   // 150ms：届いた結果を対戦画面が記録し始めるまで
+    if (alive.current) onLeave('quit');
+  };
+  if (!ready) return <BattleSurface><div className="text-center font-bold" role="status" style={{ color: '#AAB6E0', margin: 'auto' }}>{mounted.current.old && mounted.current.old.quit ? '退出した試合です（負け）。試合が終わるのを待っています…' : '受信しています…'}<div className="mt-4"><button className="v7-bar-btn" onClick={() => onLeave('quit')}>もどる</button></div></div></BattleSurface>;
+  return <><BattleGame {...props} state={{ ...state, rules: 'b2' }} onLeave={quit} />
+    {quitting && <div role="status" data-a-quitting style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: V7_NIGHT, color: '#fff', fontWeight: 900 }}>退出しています…</div>}</>;
 }
 /* =====================================================================
    対戦モード全体（トップ → ロビー → 対戦 → 結果）
@@ -7576,9 +7618,10 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     setIsHost(true); setSpectator(false); setCode('local');
     setTimeout(() => startMatch(), 0);
   }
-  function leave(silent) {
+  // quitting：A方式の4桁ルームの試合中にホストが退出した。部屋を閉じない（再読み込みで抜けたときと同じく、残った人の試合と結果を守る）
+  function leave(silent, quitting) {
     if (code && !practice && FB.uid) {
-      if (isHost) fref(`rooms/${code}/state`).set({ phase: 'closed' }).catch(() => {});
+      if (isHost && !quitting) fref(`rooms/${code}/state`).set({ phase: 'closed' }).catch(() => {});
       if (!spectator) { const r = fref(`rooms/${code}/players/${FB.uid}`); r.onDisconnect().cancel(); r.remove().catch(() => {}); }
     }
     DBX = null;
@@ -7787,7 +7830,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   if (!amPlayer) return shell(<SpectatorView code={code} state={state} players={players} onLeave={() => leave()} />, true);
   const Play = practice ? BattleGame : RoomA;
   return <Play key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice ? null : acct} who={who} practice={practice}
-    sound={sound} muted={muted} setMuted={setMuted} onLeave={() => leave()} onRematch={startMatch} onLobby={practice ? () => leave() : backToLobby} />;
+    sound={sound} muted={muted} setMuted={setMuted} onLeave={q => leave(false, q === 'quit')} onRematch={startMatch} onLobby={practice ? () => leave() : backToLobby} />;
 }
 const tourRoundLabel = (r, rounds, state) => {
   if (state && isSwissRound(state, r)) return `予選 第${r + 1}回戦`;
@@ -8141,7 +8184,7 @@ function AResultDetails({ report, me, names = {} }) {
   const ids = report.ids, colors = ['#72dfce','#f6bd62','#b5a5ff','#83c8ff'];
   const label = u => u === me ? 'あなた' : names[u] || `相手${ids.filter(x=>x!==me).indexOf(u)+1}`;
   let lastLead = 0;
-  const rows = report.events.map(e => {
+  const rows = (report.events || []).map(e => {
     const diff = (e.totals[me] || 0) - Math.max(0,...ids.filter(u=>u!==me).map(u=>e.totals[u]||0));
     const lead = Math.sign(diff), reversal = !!lead && !!lastLead && lead !== lastLead;
     if (lead) lastLead = lead;

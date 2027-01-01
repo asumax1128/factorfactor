@@ -1962,8 +1962,25 @@
       }
       var matchTime = (e, result, now) => {
         const at = num(result && result.at);
-        return at !== null && at >= (num(e.state.startAt) || 0) && at <= now + 6e4 ? at : null;
+        return at !== null && at >= (num(e.state.startAt) || 0) - 15e3 && at <= now + 6e4 ? at : null;
       };
+      function exitResult({ ids, sc = {}, winner, at }) {
+        const pts = (u) => sc[u] || 0, order = [...ids].sort((a, b) => (a === winner ? -1 : b === winner ? 1 : 0) || pts(b) - pts(a)), rank = {};
+        order.forEach((u, i) => {
+          const p = order[i - 1];
+          rank[u] = i > 0 && p !== winner && pts(u) === pts(p) ? rank[p] : i + 1;
+        });
+        return { winner, reason: "leave", rank, at, sc };
+      }
+      function abandoned(e, { what, players, ko }, now) {
+        if (!num(e.quit)) return false;
+        return what === "gone" || what === "wait" && now - e.quit > 15e3 && !list(e.state.players).some((u) => u !== e.uid && (players || {})[u] && !(ko || {})[u]);
+      }
+      function asLoss(r, me) {
+        if (!isObj(r) || !isObj(r.rank) || r.rank[me] !== 1) return r;
+        const rest = Object.keys(r.rank).filter((u) => u !== me), best = Math.min(...rest.map((u) => r.rank[u])), top = rest.filter((u) => r.rank[u] === best);
+        return { ...r, draw: false, winner: top.length === 1 ? top[0] : "", rank: { ...r.rank, ...Object.fromEntries(top.map((u) => [u, 1])), [me]: top.length + 1 } };
+      }
       function facts({ claims, miss = 0, me, ids, startAt, nextDelay, score }) {
         let behind = false, fast = null;
         claims.forEach((c, q) => {
@@ -2015,7 +2032,7 @@
         if (isObj(s.sk) && num(sk) !== null) s.sk.best = Math.max(num(s.sk.best) || 0, sk);
         s.ml.d = ML.digestOf(s);
       }
-      module.exports = { KEY, TTL, MAX, load, find, put, drop, expired, decide, matchTime, facts, restore, inOrder, lostLast, avenge, keepInOrder };
+      module.exports = { KEY, TTL, MAX, load, find, put, drop, expired, decide, matchTime, exitResult, abandoned, asLoss, facts, restore, inOrder, lostLast, avenge, keepInOrder };
     }
   });
 

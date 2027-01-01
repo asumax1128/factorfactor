@@ -34,8 +34,27 @@ function decide(e, { state, result }, now) {
   if (isObj(state) && state.phase === 'tour' && list(list(state.rounds)[state.round || 0]).some((m) => m && m.gid === e.gid && !m.done)) return 'wait';
   return 'gone';
 }
-// The real match time of a late result: the server time on the result node. Out of range = unknown.
-const matchTime = (e, result, now) => { const at = num(result && result.at); return at !== null && at >= (num(e.state.startAt) || 0) && at <= now + 60000 ? at : null; };
+// The real match time of a late result: the server time on the result node. Out of range = unknown (leaving during the countdown is in range).
+const matchTime = (e, result, now) => { const at = num(result && result.at); return at !== null && at >= (num(e.state.startAt) || 0) - 15000 && at <= now + 60000 ? at : null; };
+
+// Leaving on purpose (e.quit = the server time of it) is a loss. Normally the room has a result: the others, or the leaving page, wrote it.
+// exitResult: the same ranks BattleGame.writeResult gives for a forced winner (the winner first, the others by points, equal points share a rank).
+function exitResult({ ids, sc = {}, winner, at }) {
+  const pts = (u) => sc[u] || 0, order = [...ids].sort((a, b) => (a === winner ? -1 : b === winner ? 1 : 0) || pts(b) - pts(a)), rank = {};
+  order.forEach((u, i) => { const p = order[i - 1]; rank[u] = i > 0 && p !== winner && pts(u) === pts(p) ? rank[p] : i + 1; });
+  return { winner, reason: 'leave', rank, at, sc };
+}
+// Nobody is left to finish the match: the leaving player's loss does not wait for a result that never comes.
+function abandoned(e, { what, players, ko }, now) {
+  if (!num(e.quit)) return false;
+  return what === 'gone' || (what === 'wait' && now - e.quit > 15000 && !list(e.state.players).some((u) => u !== e.uid && (players || {})[u] && !(ko || {})[u]));
+}
+// The others played on and the leaving player still had the most points: it stays a loss. The best of the others move up, nobody else changes.
+function asLoss(r, me) {
+  if (!isObj(r) || !isObj(r.rank) || r.rank[me] !== 1) return r;
+  const rest = Object.keys(r.rank).filter((u) => u !== me), best = Math.min(...rest.map((u) => r.rank[u])), top = rest.filter((u) => r.rank[u] === best);
+  return { ...r, draw: false, winner: top.length === 1 ? top[0] : '', rank: { ...r.rank, ...Object.fromEntries(top.map((u) => [u, 1])), [me]: top.length + 1 } };
+}
 
 // ---- 2. what a reload forgets ------------------------------------------------------------------------------------------------
 // claims = [{uid, at}] in question order; score(claims) = the points per player; returns { miss, behind, fast }
@@ -89,4 +108,4 @@ function keepInOrder(s, outcome, sk) {
   if (isObj(s.sk) && num(sk) !== null) s.sk.best = Math.max(num(s.sk.best) || 0, sk);
   s.ml.d = ML.digestOf(s);   // our own write: not another client's
 }
-module.exports = { KEY, TTL, MAX, load, find, put, drop, expired, decide, matchTime, facts, restore, inOrder, lostLast, avenge, keepInOrder };
+module.exports = { KEY, TTL, MAX, load, find, put, drop, expired, decide, matchTime, exitResult, abandoned, asLoss, facts, restore, inOrder, lostLast, avenge, keepInOrder };
