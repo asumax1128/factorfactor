@@ -16,7 +16,7 @@ async function open(b, { tour = false, host = false, more = [], onOperation = nu
   const s = { t, p, tree, room, put, lobby, join, gid: "", stats: () => tree.games.factor.accounts.ame.stats, prof: () => tree.games.factor.accounts.ame.prof || {}, pend: () => p.evaluate(() => JSON.parse(localStorage.getItem("fxf_a_pending_v1") || "[]")) };
   s.start = async () => {
     await join(); for (let i = 0; i < 80 && !(room().players || {})[ME]; i++) await sleep(50);
-    const m = { gid: (tour ? "t" : "") + Date.now() + (tour ? "_0_0" : ""), seed: "room-a-save", startAt: Date.now() + 2500 }; s.gid = m.gid;
+    const m = { gid: (tour ? "t" : "") + Date.now() + (tour ? "_0_0" : ""), seed: "room-a-save", startAt: Date.now() + 4000 }; s.gid = m.gid;
     const common = { names, accts: { [ME]: "ame", [X]: "axx" }, rt: { [ME]: 1500, [X]: 1500 }, nicks: {} };
     for (const u of more) { await put(`${ROOM}/players/${u}`, { name: u, joinedAt: 2 }); names[u] = u; }
     await put(ROOM + "/state", tour ? { phase: "tour", tour: true, mode: "A", diff: "easy", round: 0, rounds: [[{ a: ME, b: X, ...m }]], ...common } : { phase: "play", mode: "A", diff: "easy", qm: false, players: [X, ME, ...more], handi: {}, cpu: {}, ...m, ...common });
@@ -33,7 +33,7 @@ async function open(b, { tour = false, host = false, more = [], onOperation = nu
   };
   s.quit = async () => { p.once("dialog", (d) => { assert.match(d.message(), /負けになります/); d.accept(); }); await p.locator(".pf-exit").click(); };
   s.lost = (exp) => { const r = s.stats(); assert.deepEqual([r.games, r.w, r.l, r.A.l, r.streak, r.maxStreak, r.exp, r.rating, r.vs.axx.l, r.vs.axx.last], [21, 10, 11, 1, 0, 6, exp, 1484, 2, "l"]); assert.match(r.ml.e[key(s.gid)], /\|rl/); assert(r.roomSeen[s.gid]); };
-  s.saved = async (n = 21) => { for (let i = 0; i < 160 && s.stats().games !== n; i++) await sleep(100); if (s.stats().games !== n) console.log("DBG", JSON.stringify([s.gid, s.room().ko, s.room().result, s.room().players, s.room().state.phase, s.stats().ml, await s.pend(), t.errors]).slice(0, 2500), (await p.locator("body").innerText()).slice(0, 500)); assert.equal(s.stats().games, n, "the match is saved"); };
+  s.saved = async (n = 21) => { for (let i = 0; i < 160 && s.stats().games !== n; i++) await sleep(100); assert.equal(s.stats().games, n, "the match is saved"); };
   s.confirmed = async () => { for (let i = 0; i < 160 && (await s.pend()).length; i++) await sleep(100); assert.equal((await s.pend()).length, 0, "the note on this device is cleared once the server confirmed the save"); };
   s.learned = () => Object.values(s.prof().lv || {}).reduce((a, x) => a + x.n, 0);
   s.still = async () => { const one = JSON.stringify([s.stats(), s.learned()]); await p.reload(); await lobby(); await sleep(7000); assert.equal(await p.locator("[data-b2-recover]").count(), 0, "nothing is offered again"); assert.equal(JSON.stringify([s.stats(), s.learned()]), one, "opening the page again adds nothing"); assert.deepEqual(t.errors, []); await t.ctx.close(); };
@@ -112,6 +112,8 @@ const scenes = {
 };
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium" }); let bad = 0;
-  try { await Promise.all(Object.entries(scenes).filter(([n]) => !process.env.ONLY || new RegExp(process.env.ONLY).test(n)).map(async ([name, f]) => { try { await f(b); console.log("PASS " + name); } catch (e) { bad++; console.error("FAIL " + name + "\n", e); } })); } finally { await b.close(); }
+  const todo = Object.entries(scenes);   // four pages at a time: more would slow the pages down past the start of the match
+  const lane = async () => { for (let x; (x = todo.shift());) try { await x[1](b); console.log("PASS " + x[0]); } catch (e) { bad++; console.error("FAIL " + x[0] + "\n", e); } };
+  try { await Promise.all([lane(), lane(), lane(), lane()]); } finally { await b.close(); }
   assert.equal(bad, 0);
 })().catch((e) => { console.error(e.message); process.exitCode = 1; });
