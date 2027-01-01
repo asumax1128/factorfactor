@@ -16,7 +16,7 @@ window.AchievementAudit = [
     "judge": "index.html:6107",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8659; index.html:8660; index.html:6573; index.html:6107",
+    "writers": "index.html:8749; index.html:8750; index.html:6574; index.html:6107",
     "relation": "単条件"
   },
   {
@@ -35,7 +35,7 @@ window.AchievementAudit = [
     "judge": "index.html:6108",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6108",
+    "writers": "index.html:6574; index.html:6108",
     "relation": "単条件"
   },
   {
@@ -54,7 +54,7 @@ window.AchievementAudit = [
     "judge": "index.html:6109",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:2038; index.html:5246; index.html:6593; index.html:6573; index.html:6109",
+    "writers": "index.html:2038; index.html:5246; index.html:6598; index.html:6574; index.html:6109",
     "relation": "単条件"
   },
   {
@@ -73,7 +73,7 @@ window.AchievementAudit = [
     "judge": "index.html:6110",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6597; index.html:6573; index.html:6110",
+    "writers": "index.html:6602; index.html:6574; index.html:6110",
     "relation": "単条件"
   },
   {
@@ -92,7 +92,7 @@ window.AchievementAudit = [
     "judge": "index.html:6111",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6597; index.html:6573; index.html:6111",
+    "writers": "index.html:6602; index.html:6574; index.html:6111",
     "relation": "単条件"
   },
   {
@@ -111,7 +111,7 @@ window.AchievementAudit = [
     "judge": "index.html:6112",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6112",
+    "writers": "index.html:6574; index.html:6112",
     "relation": "AND"
   },
   {
@@ -130,7 +130,7 @@ window.AchievementAudit = [
     "judge": "index.html:6113",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6113",
+    "writers": "index.html:6574; index.html:6113",
     "relation": "OR"
   },
   {
@@ -149,7 +149,7 @@ window.AchievementAudit = [
     "judge": "index.html:6114",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6114",
+    "writers": "index.html:6574; index.html:6114",
     "relation": "OR"
   },
   {
@@ -168,7 +168,7 @@ window.AchievementAudit = [
     "judge": "index.html:6115",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6115",
+    "writers": "index.html:6574; index.html:6115",
     "relation": "OR"
   },
   {
@@ -187,7 +187,7 @@ window.AchievementAudit = [
     "judge": "index.html:6116",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6622; index.html:6573; index.html:6116",
+    "writers": "index.html:6619; index.html:6574; index.html:6116",
     "relation": "単条件"
   },
   {
@@ -206,7 +206,7 @@ window.AchievementAudit = [
     "judge": "index.html:6117",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6622; index.html:6573; index.html:6117",
+    "writers": "index.html:6619; index.html:6574; index.html:6117",
     "relation": "単条件"
   },
   {
@@ -225,7 +225,7 @@ window.AchievementAudit = [
     "judge": "index.html:6118",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6622; index.html:6573; index.html:6118",
+    "writers": "index.html:6619; index.html:6574; index.html:6118",
     "relation": "単条件"
   },
   {
@@ -244,7 +244,7 @@ window.AchievementAudit = [
     "judge": "index.html:6119",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6622; index.html:6573; index.html:6119",
+    "writers": "index.html:6619; index.html:6574; index.html:6119",
     "relation": "単条件"
   },
   {
@@ -263,7 +263,7 @@ window.AchievementAudit = [
     "judge": "index.html:6120",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6622; index.html:6573; index.html:6120",
+    "writers": "index.html:6619; index.html:6574; index.html:6120",
     "relation": "単条件"
   },
   {
@@ -282,7 +282,7 @@ window.AchievementAudit = [
     "judge": "index.html:6121",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6623; index.html:6573; index.html:6121",
+    "writers": "index.html:6620; index.html:6574; index.html:6121",
     "relation": "単条件"
   },
   {
@@ -301,7 +301,7 @@ window.AchievementAudit = [
     "judge": "index.html:6122",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6623; index.html:6573; index.html:6122",
+    "writers": "index.html:6620; index.html:6574; index.html:6122",
     "relation": "単条件"
   },
   {
@@ -320,7 +320,7 @@ window.AchievementAudit = [
     "judge": "index.html:6123",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6123",
+    "writers": "index.html:6574; index.html:6123",
     "relation": "単条件"
   },
   {
@@ -339,7 +339,7 @@ window.AchievementAudit = [
     "judge": "index.html:6124",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6641; index.html:6573; index.html:6124",
+    "writers": "index.html:6638; index.html:6574; index.html:6124",
     "relation": "単条件"
   },
   {
@@ -358,7 +358,7 @@ window.AchievementAudit = [
     "judge": "index.html:6125",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6641; index.html:6573; index.html:6125",
+    "writers": "index.html:6638; index.html:6574; index.html:6125",
     "relation": "単条件"
   },
   {
@@ -377,7 +377,7 @@ window.AchievementAudit = [
     "judge": "index.html:6126",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8405; index.html:8421; index.html:6573; index.html:6126",
+    "writers": "index.html:8495; index.html:8511; index.html:6574; index.html:6126",
     "relation": "AND"
   },
   {
@@ -396,7 +396,7 @@ window.AchievementAudit = [
     "judge": "index.html:6127",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8406; index.html:8422; index.html:6573; index.html:6127",
+    "writers": "index.html:8496; index.html:8512; index.html:6574; index.html:6127",
     "relation": "単条件"
   },
   {
@@ -415,7 +415,7 @@ window.AchievementAudit = [
     "judge": "index.html:6128",
     "availability": "取得可能",
     "consistency": "説明はB限定だが、実集計はisBm(mode)でBとCを含む。取得条件は変更しない。",
-    "writers": "index.html:8409; index.html:6573; index.html:6128",
+    "writers": "index.html:8499; index.html:6574; index.html:6128",
     "relation": "単条件"
   },
   {
@@ -434,7 +434,7 @@ window.AchievementAudit = [
     "judge": "index.html:6129",
     "availability": "取得可能",
     "consistency": "説明はB限定だが、実集計はisBm(mode)でBとCを含む。取得条件は変更しない。",
-    "writers": "index.html:8410; index.html:6573; index.html:6129",
+    "writers": "index.html:8500; index.html:6574; index.html:6129",
     "relation": "単条件"
   },
   {
@@ -453,7 +453,7 @@ window.AchievementAudit = [
     "judge": "index.html:6130",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:7044; index.html:8407; index.html:6573; index.html:6130",
+    "writers": "index.html:7043; index.html:8497; index.html:6574; index.html:6130",
     "relation": "OR"
   },
   {
@@ -472,7 +472,7 @@ window.AchievementAudit = [
     "judge": "index.html:6131",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:7067; index.html:8407; index.html:6573; index.html:6131",
+    "writers": "index.html:7066; index.html:8497; index.html:6574; index.html:6131",
     "relation": "単条件"
   },
   {
@@ -491,7 +491,7 @@ window.AchievementAudit = [
     "judge": "index.html:6132",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8407; index.html:6573; index.html:6132",
+    "writers": "index.html:8497; index.html:6574; index.html:6132",
     "relation": "単条件"
   },
   {
@@ -510,7 +510,7 @@ window.AchievementAudit = [
     "judge": "index.html:6133",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8431; index.html:6573; index.html:6133",
+    "writers": "index.html:8521; index.html:6574; index.html:6133",
     "relation": "単条件"
   },
   {
@@ -529,7 +529,7 @@ window.AchievementAudit = [
     "judge": "index.html:6134",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8417; index.html:6573; index.html:6134",
+    "writers": "index.html:8507; index.html:6574; index.html:6134",
     "relation": "単条件"
   },
   {
@@ -548,7 +548,7 @@ window.AchievementAudit = [
     "judge": "index.html:6135",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8425; index.html:6573; index.html:6135",
+    "writers": "index.html:8515; index.html:6574; index.html:6135",
     "relation": "単条件"
   },
   {
@@ -567,7 +567,7 @@ window.AchievementAudit = [
     "judge": "index.html:6136",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8408; index.html:8424; index.html:6573; index.html:6136",
+    "writers": "index.html:8498; index.html:8514; index.html:6574; index.html:6136",
     "relation": "単条件"
   },
   {
@@ -586,7 +586,7 @@ window.AchievementAudit = [
     "judge": "index.html:6137",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8423; index.html:8427; index.html:8428; index.html:6573; index.html:6137",
+    "writers": "index.html:8513; index.html:8517; index.html:8518; index.html:6574; index.html:6137",
     "relation": "単条件"
   },
   {
@@ -605,7 +605,7 @@ window.AchievementAudit = [
     "judge": "index.html:6138",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8434; index.html:6573; index.html:6138",
+    "writers": "index.html:8524; index.html:6574; index.html:6138",
     "relation": "OR"
   },
   {
@@ -624,7 +624,7 @@ window.AchievementAudit = [
     "judge": "index.html:6139",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:2038; index.html:5246; index.html:6593; index.html:6573; index.html:6139",
+    "writers": "index.html:2038; index.html:5246; index.html:6598; index.html:6574; index.html:6139",
     "relation": "単条件"
   },
   {
@@ -643,7 +643,7 @@ window.AchievementAudit = [
     "judge": "index.html:6140",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6140",
+    "writers": "index.html:6574; index.html:6140",
     "relation": "単条件"
   },
   {
@@ -662,7 +662,7 @@ window.AchievementAudit = [
     "judge": "index.html:6141",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6141",
+    "writers": "index.html:6574; index.html:6141",
     "relation": "単条件"
   },
   {
@@ -681,7 +681,7 @@ window.AchievementAudit = [
     "judge": "index.html:6142",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8406; index.html:8422; index.html:6573; index.html:6142",
+    "writers": "index.html:8496; index.html:8512; index.html:6574; index.html:6142",
     "relation": "単条件"
   },
   {
@@ -700,7 +700,7 @@ window.AchievementAudit = [
     "judge": "index.html:6143",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:7044; index.html:8407; index.html:6573; index.html:6143",
+    "writers": "index.html:7043; index.html:8497; index.html:6574; index.html:6143",
     "relation": "OR"
   },
   {
@@ -719,7 +719,7 @@ window.AchievementAudit = [
     "judge": "index.html:6144",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:7067; index.html:8407; index.html:6573; index.html:6144",
+    "writers": "index.html:7066; index.html:8497; index.html:6574; index.html:6144",
     "relation": "単条件"
   },
   {
@@ -738,7 +738,7 @@ window.AchievementAudit = [
     "judge": "index.html:6145",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8409; index.html:6573; index.html:6145",
+    "writers": "index.html:8499; index.html:6574; index.html:6145",
     "relation": "単条件"
   },
   {
@@ -757,7 +757,7 @@ window.AchievementAudit = [
     "judge": "index.html:6146",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6597; index.html:6573; index.html:6146",
+    "writers": "index.html:6602; index.html:6574; index.html:6146",
     "relation": "単条件"
   },
   {
@@ -776,7 +776,7 @@ window.AchievementAudit = [
     "judge": "index.html:6147",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6641; index.html:6573; index.html:6147",
+    "writers": "index.html:6638; index.html:6574; index.html:6147",
     "relation": "単条件"
   },
   {
@@ -795,7 +795,7 @@ window.AchievementAudit = [
     "judge": "index.html:6148",
     "availability": "取得可能",
     "consistency": "説明はB限定だが、実集計はisBm(mode)でBとCを含む。取得条件は変更しない。",
-    "writers": "index.html:8411; index.html:6573; index.html:6148",
+    "writers": "index.html:8501; index.html:6574; index.html:6148",
     "relation": "単条件"
   },
   {
@@ -814,7 +814,7 @@ window.AchievementAudit = [
     "judge": "index.html:6149",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6149",
+    "writers": "index.html:6574; index.html:6149",
     "relation": "単条件"
   },
   {
@@ -833,7 +833,7 @@ window.AchievementAudit = [
     "judge": "index.html:6150",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6618; index.html:6573; index.html:6150",
+    "writers": "index.html:6574; index.html:6150",
     "relation": "単条件"
   },
   {
@@ -852,7 +852,7 @@ window.AchievementAudit = [
     "judge": "index.html:6151",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6618; index.html:6573; index.html:6151",
+    "writers": "index.html:6574; index.html:6151",
     "relation": "単条件"
   },
   {
@@ -871,7 +871,7 @@ window.AchievementAudit = [
     "judge": "index.html:6152",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8413; index.html:6573; index.html:6152",
+    "writers": "index.html:8503; index.html:6574; index.html:6152",
     "relation": "単条件"
   },
   {
@@ -890,7 +890,7 @@ window.AchievementAudit = [
     "judge": "index.html:6153",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6603; index.html:6573; index.html:6153",
+    "writers": "index.html:6608; index.html:6574; index.html:6153",
     "relation": "単条件"
   },
   {
@@ -909,7 +909,7 @@ window.AchievementAudit = [
     "judge": "index.html:6154",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8427; index.html:6573; index.html:6154",
+    "writers": "index.html:8517; index.html:6574; index.html:6154",
     "relation": "単条件"
   },
   {
@@ -928,7 +928,7 @@ window.AchievementAudit = [
     "judge": "index.html:6155",
     "availability": "取得可能",
     "consistency": "説明はB限定だが、実集計はisBm(mode)でBとCを含む。取得条件は変更しない。 新B2のdmgTakenは誤答のHP罰で増え、お邪魔カードの受信では増えない。説明と指標の対応を要確認。",
-    "writers": "index.html:8412; index.html:6573; index.html:6155",
+    "writers": "index.html:8502; index.html:6574; index.html:6155",
     "relation": "単条件"
   },
   {
@@ -947,7 +947,7 @@ window.AchievementAudit = [
     "judge": "index.html:6156",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6204; index.html:8415; index.html:6573; index.html:6156",
+    "writers": "index.html:6204; index.html:8505; index.html:6574; index.html:6156",
     "relation": "単条件"
   },
   {
@@ -966,7 +966,7 @@ window.AchievementAudit = [
     "judge": "index.html:6157",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6157",
+    "writers": "index.html:6574; index.html:6157",
     "relation": "単条件"
   },
   {
@@ -985,7 +985,7 @@ window.AchievementAudit = [
     "judge": "index.html:6158",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6158",
+    "writers": "index.html:6574; index.html:6158",
     "relation": "単条件"
   },
   {
@@ -1004,7 +1004,7 @@ window.AchievementAudit = [
     "judge": "index.html:6159",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6621; index.html:6573; index.html:6159",
+    "writers": "index.html:6618; index.html:6574; index.html:6159",
     "relation": "単条件"
   },
   {
@@ -1023,7 +1023,7 @@ window.AchievementAudit = [
     "judge": "index.html:6160",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:4931; index.html:6573; index.html:6160",
+    "writers": "index.html:4931; index.html:6574; index.html:6160",
     "relation": "単条件"
   },
   {
@@ -1460,7 +1460,7 @@ window.AchievementAudit = [
     "judge": "index.html:6184",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8435; index.html:6573; index.html:6184",
+    "writers": "index.html:8525; index.html:6574; index.html:6184",
     "relation": "単条件"
   },
   {
@@ -1479,7 +1479,7 @@ window.AchievementAudit = [
     "judge": "index.html:6186",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6597; index.html:6573; index.html:6186",
+    "writers": "index.html:6602; index.html:6574; index.html:6186",
     "relation": "OR"
   },
   {
@@ -1498,7 +1498,7 @@ window.AchievementAudit = [
     "judge": "index.html:6187",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6187",
+    "writers": "index.html:6574; index.html:6187",
     "relation": "単条件"
   },
   {
@@ -1517,7 +1517,7 @@ window.AchievementAudit = [
     "judge": "index.html:6188",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:6573; index.html:6188",
+    "writers": "index.html:6574; index.html:6188",
     "relation": "単条件"
   },
   {
@@ -1536,7 +1536,7 @@ window.AchievementAudit = [
     "judge": "index.html:6189",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8432; index.html:6573; index.html:6189",
+    "writers": "index.html:8522; index.html:6574; index.html:6189",
     "relation": "単条件"
   },
   {
@@ -1555,7 +1555,7 @@ window.AchievementAudit = [
     "judge": "index.html:6190",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8403; index.html:6573; index.html:6190",
+    "writers": "index.html:8493; index.html:6574; index.html:6190",
     "relation": "単条件"
   },
   {
@@ -1574,7 +1574,7 @@ window.AchievementAudit = [
     "judge": "index.html:6191",
     "availability": "取得可能",
     "consistency": "定義のtestをそのまま掲載。書込経路のモード差は報告書参照。",
-    "writers": "index.html:8404; index.html:8428; index.html:6573; index.html:6191",
+    "writers": "index.html:8494; index.html:8518; index.html:6574; index.html:6191",
     "relation": "単条件"
   },
   {

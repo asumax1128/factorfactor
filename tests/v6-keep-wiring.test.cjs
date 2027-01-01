@@ -13,7 +13,7 @@ function world(initial, { withKeep = true, keep = Keep } = {}) {
   const db = { value: initial, writes: 0 };
   const shown = [];
   const sandbox = {
-    window: withKeep ? { TitleKeepNext: keep } : {},
+    window: { StatsOrderNext: require("../src/stats-order-next.cjs"), ...(withKeep ? { TitleKeepNext: keep } : {}) },
     nickOf: null,
     titleLabelOf: (id) => Labels.resolve(id, null),
     isReal: () => true, DBX: null, RATING_INIT: 1500, jstDate: (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), fbNow: () => Date.now(), SEASON0: "2026-10", seasonKey: () => "2026-10", seasonReset: (r) => r,

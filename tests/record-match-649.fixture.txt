@@ -1,0 +1,87 @@
+async function recordMatch(acct, info) {
+  const rcpt = typeof B2_RCPT !== 'undefined' ? B2_RCPT : null;   // （単体試験の抜き出しでは未定義）
+  if (info && info.id && rcpt && rcpt.at[info.id] != null) { info = { ...info, at: rcpt.at[info.id] }; if (info.sk) info.sk = { ...info.sk, t: info.at }; }   // 遅れて受領：連勝台帳と日別記録は実際の試合時刻で扱う
+  if (!acct || !acct.key || (DBX && !info.bot) || !FB.db) return { badges: [], ...(acct && acct.key && !FB.db ? { failed: true } : {}) };
+  // 遅れて受領した試合（B2の安全離脱後）：試合時刻が不明なら、時刻が必要な処理（レート・シーズン・連勝台帳・日別記録）は行わず、時刻に依存しない戦績・EXP・称号カウンターだけを反映する。
+  // 試合のシーズンが今のシーズンより前なら、レート・シーズン最高・最高レート・シーズン履歴には触れない（リセット後の新しいシーズンへ加算しない）
+  const late = !!(rcpt && info.id && info.id in rcpt.at), timeKnown = !late || rcpt.at[info.id] != null;
+  const oldSeason = late && timeKnown && seasonKey(rcpt.at[info.id]) !== seasonKey(), skipRating = late && (!timeKnown || oldSeason);
+  if (late && rcpt.note) rcpt.note[info.id] = !timeKnown ? 'time' : oldSeason ? 'season' : '';
+  let before = null, after = null, applied = 0, expB = 0, expA = 0;
+  try {
+    const res = await FB.db.ref(`games/factor/accounts/${acct.key}/stats`).transaction(s => {
+      before = s ? JSON.parse(JSON.stringify(s)) : {};
+      s = s || {};
+      keepStats(s);
+      if(info.id){s.roomSeen ||= {};if(s.roomSeen[info.id]){after=s;return s;}s.roomSeen[info.id]=true;}
+      const o = info.outcome;
+      // Ver.6.3：B2（info.id あり）の順序に依存する記録（旧連勝・正式連勝の最高・リベンジ）は試合ログ stats.ml が持つ。旧方式ルーム・ゴースト戦は従来のまま（利用されていないため対象外）。カウンタを動かす前に、別のクライアント(旧版)が書いた形跡があれば隙間(gap)として記録する
+      const ML = info.id ? window.MatchLogNext : null, best0 = s.sk && typeof s.sk.best === 'number' ? s.sk.best : 0;
+      if (ML) ML.begin(s);
+      s.games = (s.games || 0) + 1;
+      s[o] = (s[o] || 0) + 1;
+      s[info.mode] = s[info.mode] || {};
+      s[info.mode][o] = (s[info.mode][o] || 0) + 1;
+      s.vs = s.vs || {};
+      // 相手別の勝敗数。リベンジの回数は試合ログ(stats.ml)が「負け→勝ちが隣り合うと証明できた組」だけ数える（後着の引き分け・未受領の試合で過大にならない）
+      const mid = info.sk ? info.sk.id : (info.id ? 'b-' + info.id : 'g-' + fbNow() + '-' + (s.games || 0));
+      (info.vs || []).forEach(v => {
+        if (!v.key) return;
+        const r = s.vs[v.key] = s.vs[v.key] || {};
+        if (!ML && v.o === 'w' && r.last === 'l') s.revenges = (s.revenges || 0) + 1; // 試合ログが無い環境（旧動作）：前回負けた相手に勝った
+        r[v.o] = (r[v.o] || 0) + 1; if (!late) r.last = v.o;
+      });
+      if (ML) ML.settle(s, { id: mid, kind: info.sk ? 'r' : 'g', outcome: o, opponents: info.vs || [], late });
+      // 何日続けて対戦しているか（Ver.6.0：日本時間JSTで数える。旧版の「2026-10-5」形式の記録も同じ日として扱う）
+      const canonDay = d => typeof d === 'string' ? d.replace(/^(\d+)-(\d+)-(\d+)$/, (m, y, mo, da) => `${y}-${mo.padStart(2, '0')}-${da.padStart(2, '0')}`) : '';
+      // info.at = 実際の試合時刻（遅れて受領した結果だけが持つ）。それより新しい日の記録があれば、連続日数は動かさない（古い日付へ巻き戻さない）
+      // 日別連続：参加日の履歴 stats.dl（直近60日）から日付順に再計算する。遅れて受領した前日の試合は連続に補完され、maxDayStreak(過去最高)は下げない。
+      // ランダム対戦(Spark)の日別更新と同じ共通関数。時刻不明の受領では動かさない
+      const refT = info.at != null ? info.at : fbNow();
+      if (window.StatsOrderNext) { if (timeKnown) window.StatsOrderNext.dayStep(s, jstDate(refT)); }
+      else {
+      const today = jstDate(refT), yest = jstDate(refT - 86400000), lastDay = canonDay(s.lastDay);
+      if (!timeKnown || (lastDay > today && info.at != null)) { /* 時刻不明、または古い試合の遅れた受領：日別連続は変更しない */ }
+      else if (lastDay !== today) { s.dayStreak = lastDay === yest ? (s.dayStreak || 0) + 1 : 1; s.lastDay = today; }
+      s.maxDayStreak = Math.max(s.maxDayStreak || 0, s.dayStreak || 1);
+      }
+      // 旧連勝(stats.streak：賞金首・懸賞金・お尋ね者・プロフィール)は試合ログから導く進捗、maxStreak は証明できた連続だけが上げる（ML.finish）。試合ログが無い環境は従来どおり
+      if (!ML) { if (o === 'w') { s.streak = (s.streak || 0) + 1; s.maxStreak = Math.max(s.maxStreak || 0, s.streak); } else if (o === 'l') s.streak = 0; }
+      s.perfects = (s.perfects || 0) + (info.perfects || 0);
+      if (o === 'w' && info.comeback) s.comebacks = (s.comebacks || 0) + 1;
+      // 負けの痛みをやわらげる：はじめの10戦はレートの下がり方が半分
+      applied = skipRating ? 0 : (info.dr || 0);
+      if (applied < 0 && ((before && before.games) || 0) < 10) applied *= 0.5;
+      if (!skipRating) {
+        // シーズンが変わっていたら、前のシーズンを記録してレートを半分もどす
+        const cur = seasonKey(), old = s.season || SEASON0;
+        if (old !== cur && s.rating != null) {
+          s.seasonHist = s.seasonHist || {};
+          s.seasonHist[old] = { max: Math.round(s.seasonMax || s.rating), last: Math.round(s.rating) };
+          s.rating = seasonReset(s.rating); s.seasonMax = s.rating;
+        }
+        s.season = cur;
+        s.rating = Math.round(((s.rating || RATING_INIT) + applied) * 10) / 10;
+        s.seasonMax = Math.max(s.seasonMax || RATING_INIT, s.rating);
+      }
+      expB = s.exp || 0; s.exp = expB + (info.exp || 0); expA = s.exp;
+      if (!skipRating) s.maxRating = Math.max(s.maxRating || RATING_INIT, s.rating);
+      if (info.tourWin) s.tourWins = (s.tourWins || 0) + 1;
+      // 称号用の記録：add は足し算、max は最大、min は最小（いちばん速い記録など）
+      Object.entries(info.add || {}).forEach(([k, v]) => { if (v) s[k] = (s[k] || 0) + v; });
+      Object.entries(info.max || {}).forEach(([k, v]) => { if (v != null) s[k] = Math.max(s[k] || 0, v); });
+      Object.entries(info.min || {}).forEach(([k, v]) => { if (v != null) s[k] = s[k] == null ? v : Math.min(s[k], v); });
+      Object.entries(info.or || {}).forEach(([k, v]) => { if (v) s[k] = (s[k] || 0) | v; });
+      if (!late) s.last = Date.now(); else if (timeKnown) s.last = Math.max(s.last || 0, rcpt.at[info.id]);   // 遅れた受領は「最後の試合時刻」を受領時刻に進めない
+      /* Ver.6.0 A7：正式連勝（stats.sk）。試合の台帳を時刻順に並べ直して数える（重複・遅れて届いた結果・再送に強い）。旧 stats.streak / maxStreak は懸賞金・お尋ね者・プロフィール用にそのまま残す */
+      try { const K = window.StreakNext; if (K && info.sk && timeKnown) K.applyResult(s, info.sk); } catch (err) {}
+      if (ML) ML.finish(s, { best0, now: fbNow() });   // 進捗(streak)を書き、最高連勝・正式連勝の最高・リベンジ回数を「証明できた分だけ」引き上げる（既存の値は下げない）
+      holdRetiredCounters(before, s);
+      after = s;
+      return s;
+    });
+    if (!res || !res.committed) { if (info.id && rcpt) rcpt.failed[info.id] = true; return { badges: [], failed: true }; }
+    keepCheck(after);
+  } catch (e) { if (info.id && rcpt) rcpt.failed[info.id] = true; return { badges: [], failed: true }; }
+  return { badges: announceableBadges(before, after), dr: applied, exp: { before: expB, after: expA } };
+}

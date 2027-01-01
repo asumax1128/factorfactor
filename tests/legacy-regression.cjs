@@ -83,7 +83,14 @@ assert.equal(new Set(names).size, names.length, "protected list has duplicates")
 //                  and the timed B result (state.b2Final) and the recordMatch call are untouched
 //  - Ver.6.49 (owner-approved 2026-12-31, removal of the unreachable old random match): pickGhost is deleted with its only caller
 //      (summonBot) and is the only name taken off the protected list (101 -> 100). makeBotProfile stays (rated online opponents).
+//  - Ver.6.50 (owner-approved 2027-01-01, A-mode rooms and tournaments move to the match-id save path): recordMatch is re-pinned. The list
+//      stays at 100 names and no other protected function changed (BattleGame gets its match id from the caller: RoomA).
+//        + RA / RA.restore   an A result carries info.id; facts a reload forgets are put back
+//        + aNow / avenged / skBest / RA.keepInOrder   an A result that arrives in order changes the stats exactly as the old A branch did
+//        - the inline day record used when StatsOrderNext is missing, and canonDay (src/stats-order-next.cjs reads the old date form)
+//      tests/room-a-record.test.cjs compares it with the frozen Ver.6.49 function, B results byte for byte.
 const REPINNED = {
+  recordMatch: "d2b5b4c7946ff4be33a9c8f2a16ae5dbd6be7263a35cc9013ee12b908e79c58a",
   acctLogin: "e8ad9483db79f1ff74eddf0963d7d049a6400d8631cfa2dacae87ce662b9a14e",
   flushLearn: "1e4ab5aab5e790deb40d369fb31e6fbc22a0503ba078c6bdbfa2f716be4d8e62",
   flushOnlineLearn: "541c120704bafd2d8a65dcdee8e6dfcfd99fdbca525c0728c32e1ad1929f7603",
@@ -143,7 +150,7 @@ const LINES_REMOVED = {
     ["    return () => { clearInterval(t); offs.forEach(f => f()); };", "    return () => { clearInterval(t); };"],
   ],
 };
-assert.equal(names.length, 100, "protected functions: 102 before Ver.6.48, minus GameB (6.48) and pickGhost (6.49)");
+assert.equal(names.length, 100, "protected functions: 102 before Ver.6.48, minus GameB (6.48) and pickGhost (6.49); recordMatch is re-pinned in 6.50");
 assert(!after.GameB && !after.pickGhost, "GameB and pickGhost are deleted");
 const astHash = (s) => require("node:crypto").createHash("sha256").update(s).digest("hex");
 for (const name of names) {

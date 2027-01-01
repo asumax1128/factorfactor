@@ -37,8 +37,8 @@ const accounts = { ateacher: { name: 'Teacher', stats: { rating: 1700 } } };
       await t.ctx.close();
       console.log('PASS old C room join refused with guidance');
     }
-    // 3. startMatch refuses C before touching existing records of the room.
-    //    Control: without the flip to C the very same click does reach the record-clearing step.
+    // 3. startMatch refuses C before writing anything to the room.
+    //    Control: without the flip to C the very same click does start the match.
     for (const flip of [true, false]) {
       const t = await context(b, { tree: { games: { factor: { accounts, ...cfg(true) } } } }), p = t.page;
       await p.locator('.action-card.online').click();
@@ -58,11 +58,14 @@ const accounts = { ateacher: { name: 'Teacher', stats: { rating: 1700 } } };
       await start.evaluate((el, { c, flip }) => { if (flip) window.__fbApply({ kind: 'update', path: 'games/factor/rooms/' + c + '/state', v: { mode: 'C' } }); el.click(); }, { c: code, flip });
       await p.waitForTimeout(700);
       const after = t.writes.slice(before).filter((x) => x.path.startsWith('games/factor/rooms/' + code + '/'));
-      if (!flip) assert(after.some((x) => /\/(claims|result|live)$/.test(x.path)), 'control: handler really ran');
+      if (!flip) {
+        assert(after.some((x) => x.path.endsWith('/state') && x.v && x.v.phase === 'play' && x.v.mode === 'A'), 'control: handler really ran');
+        assert(!after.some((x) => /\/(claims|result|live|ko)$/.test(x.path) && x.v === null), 'Ver.6.50: the earlier matches of the room are kept for late receipt');
+      }
       else assert.deepEqual(after, [], 'nothing is cleared or started: ' + JSON.stringify(after.map((x) => x.path)));
       await t.ctx.close();
     }
-    console.log('PASS startMatch refuses C before clearing room records (control without the flip proves the click reaches it)');
+    console.log('PASS startMatch refuses C before writing to the room (control without the flip proves the click reaches it)');
     // 3b. A match an older client started in a removed way: watching C or old B, or being a player of old B, shows the notice only.
     {
       const now = Date.now(), ids = ['p1', 'p2', 'p3', 'p4'], names = Object.fromEntries(ids.map((u) => [u, u]));

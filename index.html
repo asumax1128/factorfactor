@@ -6352,8 +6352,9 @@ function useTick(ms, on) {
   useEffect(() => { if (!on) return; const t = setInterval(() => set(x => x + 1), ms); return () => clearInterval(t); }, [ms, on]);
 }
 /* データベースの「値」を購読する。path が変わったら付け替える */
+const FBV_PRIME = {};   // Ver.6.50：先に読み終えた値（結果と回答がばらばらに届いて、途中の内容を保存しないため）。A方式の入り直し・遅れた受領だけが使う
 function useFbValue(path) {
-  const [val, setVal] = useState(null);
+  const [val, setVal] = useState(() => path && path in FBV_PRIME ? FBV_PRIME[path] : null);
   const db = dbOf();
   useEffect(() => {
     if (!path || !db) { setVal(null); return; }
@@ -6533,7 +6534,7 @@ function ratingDelta(myR, opps) {
 /* B2の同期停止から安全離脱した試合の「未受領リスト」（この端末だけ・登録アカウントだけ）。結果が確定したら、通常と同じ結果画面(BattleGame)に
    つなぎ、戦績・EXP・称号は既存の冪等な記録(recordMatch の roomSeen[gid]、学習記録の room:gid)だけで1回だけ反映する */
 const B2_PEND_KEY = 'fxf_b2_pending_v1', B2_PEND_TTL = 24 * 3600000;
-const B2_RCPT = { at: {}, failed: {}, note: {} };   // 遅れて受領した試合だけ：試合ID→実際の試合時刻 / 保存失敗の印（recordMatch が読む・書く）
+const B2_RCPT = { at: {}, failed: {}, note: {}, a: {} };   // 遅れて受領した試合だけ：試合ID→実際の試合時刻 / 保存失敗の印（recordMatch が読む・書く）。a：A方式で、再読み込み前の事実（お手つきなど）
 const b2List = x => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : [];
 const B2_PEND_MAX = 5;
 function b2PendRaw() { try { const a = JSON.parse(localStorage.getItem(B2_PEND_KEY) || '[]'); return Array.isArray(a) ? a.filter(e => e && e.code && e.gid && e.uid && e.acct && e.state) : []; } catch (e) { return []; } }
@@ -6573,6 +6574,9 @@ async function openMatch(acct, spec) {
 async function recordMatch(acct, info) {
   const rcpt = typeof B2_RCPT !== 'undefined' ? B2_RCPT : null;   // （単体試験の抜き出しでは未定義）
   if (info && info.id && rcpt && rcpt.at[info.id] != null) { info = { ...info, at: rcpt.at[info.id] }; if (info.sk) info.sk = { ...info.sk, t: info.at }; }   // 遅れて受領：連勝台帳と日別記録は実際の試合時刻で扱う
+  // Ver.6.50：A方式も試合ID(info.id)で1回だけ保存する。再読み込みで画面が忘れた事実（お手つき・40点差・最速）は、控えから補う
+  const RA = info && info.id && info.mode === 'A' && window.RoomARecord ? window.RoomARecord : null;
+  if (RA && rcpt && rcpt.a) info = RA.restore(info, rcpt.a[info.id]);
   if (!acct || !acct.key || (DBX && !info.bot) || !FB.db) return { badges: [], ...(acct && acct.key && !FB.db ? { failed: true } : {}) };
   // 遅れて受領した試合（B2の安全離脱後）：試合時刻が不明なら、時刻が必要な処理（レート・シーズン・連勝台帳・日別記録）は行わず、時刻に依存しない戦績・EXP・称号カウンターだけを反映する。
   // 試合のシーズンが今のシーズンより前なら、レート・シーズン最高・最高レート・シーズン履歴には触れない（リセット後の新しいシーズンへ加算しない）
@@ -6585,11 +6589,12 @@ async function recordMatch(acct, info) {
       before = s ? JSON.parse(JSON.stringify(s)) : {};
       s = s || {};
       keepStats(s);
-      if(info.id){s.roomSeen ||= {};if(s.roomSeen[info.id]){after=s;return s;}s.roomSeen[info.id]=true;}
+      if(info.id){s.roomSeen ||= {};if(s.roomSeen[info.id]){after=s;if(RA){applied=0;expB=expA=s.exp||0;}return s;}s.roomSeen[info.id]=true;}
       const o = info.outcome;
-      // Ver.6.3：B2（info.id あり）の順序に依存する記録（旧連勝・正式連勝の最高・リベンジ）は試合ログ stats.ml が持つ。旧方式ルーム・ゴースト戦は従来のまま（利用されていないため対象外）。カウンタを動かす前に、別のクライアント(旧版)が書いた形跡があれば隙間(gap)として記録する
+      // Ver.6.3：順序に依存する記録（旧連勝・正式連勝の最高・リベンジ）は試合ログ stats.ml が持つ。Ver.6.50 から A方式も同じ（順番どおりに届いたA方式の増減は従来と同じ：RoomARecord）。カウンタを動かす前に、別のクライアント(旧版)が書いた形跡があれば隙間(gap)として記録する
       const ML = info.id ? window.MatchLogNext : null, best0 = s.sk && typeof s.sk.best === 'number' ? s.sk.best : 0;
       if (ML) ML.begin(s);
+      const aNow = !!(RA && ML) && RA.inOrder(s, info.sk ? info.sk.id : 'b-' + info.id, late), avenged = {};   // A方式で、これより新しい試合がまだ無い＝順番どおり
       s.games = (s.games || 0) + 1;
       s[o] = (s[o] || 0) + 1;
       s[info.mode] = s[info.mode] || {};
@@ -6600,23 +6605,15 @@ async function recordMatch(acct, info) {
       (info.vs || []).forEach(v => {
         if (!v.key) return;
         const r = s.vs[v.key] = s.vs[v.key] || {};
-        if (!ML && v.o === 'w' && r.last === 'l') s.revenges = (s.revenges || 0) + 1; // 試合ログが無い環境（旧動作）：前回負けた相手に勝った
-        r[v.o] = (r[v.o] || 0) + 1; if (!late) r.last = v.o;
+        if (v.o === 'w' && (ML ? aNow && RA.lostLast(s, v.key, r.last) : r.last === 'l')) { s.revenges = (s.revenges || 0) + 1; if (aNow) { avenged[v.key] = 1; RA.avenge(s, v.key); } } // 順番どおりのA方式（と試合ログが無い環境）：前回負けた相手に勝った
+        r[v.o] = (r[v.o] || 0) + 1; if (!late || aNow) r.last = v.o;
       });
-      if (ML) ML.settle(s, { id: mid, kind: info.sk ? 'r' : 'g', outcome: o, opponents: info.vs || [], late });
-      // 何日続けて対戦しているか（Ver.6.0：日本時間JSTで数える。旧版の「2026-10-5」形式の記録も同じ日として扱う）
-      const canonDay = d => typeof d === 'string' ? d.replace(/^(\d+)-(\d+)-(\d+)$/, (m, y, mo, da) => `${y}-${mo.padStart(2, '0')}-${da.padStart(2, '0')}`) : '';
-      // info.at = 実際の試合時刻（遅れて受領した結果だけが持つ）。それより新しい日の記録があれば、連続日数は動かさない（古い日付へ巻き戻さない）
-      // 日別連続：参加日の履歴 stats.dl（直近60日）から日付順に再計算する。遅れて受領した前日の試合は連続に補完され、maxDayStreak(過去最高)は下げない。
+      if (ML) ML.settle(s, { id: mid, kind: info.sk ? 'r' : 'g', outcome: o, opponents: (info.vs || []).map(v => avenged[v.key] ? { key: v.key } : v), late: late && !aNow });   // 数え終えたリベンジは、ログ側で数え直さない
+      // 何日続けて対戦しているか（日本時間JST。旧版の「2026-10-5」形式の記録も同じ日として読む）：src/stats-order-next.cjs
+      // info.at = 実際の試合時刻（遅れて受領した結果だけが持つ）。参加日の履歴 stats.dl（直近60日）から日付順に再計算するので、遅れて受領した前日の試合は連続に補完され、maxDayStreak(過去最高)は下げない。
       // ランダム対戦(Spark)の日別更新と同じ共通関数。時刻不明の受領では動かさない
       const refT = info.at != null ? info.at : fbNow();
-      if (window.StatsOrderNext) { if (timeKnown) window.StatsOrderNext.dayStep(s, jstDate(refT)); }
-      else {
-      const today = jstDate(refT), yest = jstDate(refT - 86400000), lastDay = canonDay(s.lastDay);
-      if (!timeKnown || (lastDay > today && info.at != null)) { /* 時刻不明、または古い試合の遅れた受領：日別連続は変更しない */ }
-      else if (lastDay !== today) { s.dayStreak = lastDay === yest ? (s.dayStreak || 0) + 1 : 1; s.lastDay = today; }
-      s.maxDayStreak = Math.max(s.maxDayStreak || 0, s.dayStreak || 1);
-      }
+      if (timeKnown) window.StatsOrderNext.dayStep(s, jstDate(refT));
       // 旧連勝(stats.streak：賞金首・懸賞金・お尋ね者・プロフィール)は試合ログから導く進捗、maxStreak は証明できた連続だけが上げる（ML.finish）。試合ログが無い環境は従来どおり
       if (!ML) { if (o === 'w') { s.streak = (s.streak || 0) + 1; s.maxStreak = Math.max(s.maxStreak || 0, s.streak); } else if (o === 'l') s.streak = 0; }
       s.perfects = (s.perfects || 0) + (info.perfects || 0);
@@ -6647,7 +6644,9 @@ async function recordMatch(acct, info) {
       if (!late) s.last = Date.now(); else if (timeKnown) s.last = Math.max(s.last || 0, rcpt.at[info.id]);   // 遅れた受領は「最後の試合時刻」を受領時刻に進めない
       /* Ver.6.0 A7：正式連勝（stats.sk）。試合の台帳を時刻順に並べ直して数える（重複・遅れて届いた結果・再送に強い）。旧 stats.streak / maxStreak は懸賞金・お尋ね者・プロフィール用にそのまま残す */
       try { const K = window.StreakNext; if (K && info.sk && timeKnown) K.applyResult(s, info.sk); } catch (err) {}
+      const skBest = s.sk && typeof s.sk.best === 'number' ? s.sk.best : 0;
       if (ML) ML.finish(s, { best0, now: fbNow() });   // 進捗(streak)を書き、最高連勝・正式連勝の最高・リベンジ回数を「証明できた分だけ」引き上げる（既存の値は下げない）
+      if (aNow) RA.keepInOrder(s, o, skBest);   // 順番どおりのA方式：最高連勝・正式連勝の最高は従来どおり
       holdRetiredCounters(before, s);
       after = s;
       return s;
@@ -7219,7 +7218,7 @@ function CpuBots({ code, state, bank, N, claims }) {
 function retiredRoom(state) {
   if (!state || state.raid || !['lobby', 'play', 'tour'].includes(state.phase)) return false;
   const mode = state.mode || 'B';
-  if (mode === 'A') return false;
+  if (mode === 'A') return !window.RoomARecord;
   if (!BATTLE_MODES[mode]) return true;
   if (state.phase === 'lobby') return false;
   return !RoomB2App || !(state.phase === 'tour' ? window.TournamentB2 && window.TournamentB2.active(state) : state.rules === 'b2');
@@ -7230,6 +7229,92 @@ function RetiredModeNotice({ onLeave }) {
     <p className="text-xs font-bold my-3" style={{ color: COLORS.inkSoft }}>終了した方式（旧B・2対2）で始まったか、読み込みに失敗しています。ホストも参加者もページを読み込み直してから、部屋を作り直してください。</p>
     <BigBtn onClick={onLeave}>もどる</BigBtn>
   </Card>);
+}
+/* ---------- A方式の試合の保存（Ver.6.50）：新Bと同じ経路（試合IDで1回だけ・試合ログ・遅れた受領）へつなぐ ----------
+   対戦画面・得点計算・結果画面は BattleGame のまま。ここは「開始の保存」「この端末の未受領の控え」「保存の確認」だけを受け持つ。
+   BattleGame は state.rules が 'b2' のとき、戦績に試合IDを付け、学習記録も room:試合ID で1回だけ保存する（部屋のデータの rules は変えない） */
+const aReads = (code, gid) => Promise.all(['result', 'claims', 'live', 'ko'].map(p => Promise.race([fref(`rooms/${code}/${p}/${gid}`).get(), new Promise((_, rej) => setTimeout(() => rej(Error('timeout')), 6000))]).then(s => s.val())));
+const aPrime = (code, gid, vals) => ['result', 'claims', 'live', 'ko'].forEach((p, i) => { FBV_PRIME[`rooms/${code}/${p}/${gid}`] = vals[i]; });
+// 再読み込みの前の事実（お手つき・40点差・最速）を、控えと回答の記録から戻す
+function aFacts(e, claimsV) {
+  const st = e.state, bank = makeBank(st.seed, DIFFICULTY_CONFIG[st.diff || 'easy'].tileCount), ids = b2List(st.players);
+  return window.RoomARecord.facts({ claims: claimsArr(claimsV), miss: e.miss || 0, me: e.uid, ids, startAt: st.startAt, nextDelay: A_NEXT_DELAY, score: c => scoreA(bank, c, ids, DIFFICULTY_CONFIG[st.diff || 'easy'].clearCount, st.handi || {}).sc });
+}
+// 結果が出なかった試合・自分でやめた試合：試合ログの「開始」を取り消す（あとの連勝の妨げにしない）
+function aVoid(acct, code, gid) {
+  const ML = window.MatchLogNext; if (!ML || !FB.db) return;
+  FB.db.ref(`games/factor/accounts/${acct.key}/stats`).transaction(s => { if (s && ML.has(s, `r-${code}-${gid}`)) ML.voidOpen(s, { id: `r-${code}-${gid}` }); return s; }).catch(() => {});
+}
+const A_SAVING = {};   // 保存の確認中（結果画面を閉じても続ける）
+async function aConfirm(acct, gid, tries = 8) {
+  if (A_SAVING[gid]) return; A_SAVING[gid] = 1;
+  try {
+    for (let i = 0; i < tries; i++) {
+      await new Promise(res => setTimeout(res, 800 + i * 700));
+      let r = null; try { r = await Promise.race([b2Confirm(acct, gid), new Promise(res => setTimeout(() => res(null), 8000))]); } catch (e) {}
+      if (r && r.ok) { window.RoomARecord.drop(gid, acct.key); return; }
+    }
+  } finally { delete A_SAVING[gid]; }   // 確認できなかった：控えは残る。オンライン対戦を開いたときに受け取り直す
+}
+// オンライン対戦のトップで呼ぶ：結果が出ている未受領のA方式の試合を1つ返す
+async function roomAPending(acct, dismissed, dead, note) {
+  const RA = window.RoomARecord; if (!RA) return null;
+  for (const e of RA.load()) {
+    const { gid, code } = e;
+    if (e.uid !== FB.uid || e.acct !== acct.key || dismissed[gid] || A_SAVING[gid]) continue;
+    if (RA.expired(e, Date.now())) { RA.drop(gid, e.acct); aVoid(acct, code, gid); note('24時間を過ぎた未受領の試合は、結果を受け取れなくなりました。'); continue; }
+    let st, vals;
+    try { st = (await Promise.race([fref(`rooms/${code}/state`).get(), new Promise((_, rej) => setTimeout(() => rej(Error('timeout')), 6000))])).val(); vals = await aReads(code, gid); } catch (x) { continue; }   // 読めなかった：残して次回
+    if (dead()) return null;
+    const d = RA.decide(e, { state: st, result: vals[0] });
+    if (d === 'wait') continue;
+    if (d === 'gone' || d === 'other') { RA.drop(gid, e.acct); aVoid(acct, code, gid); continue; }
+    if (fbNow() - vals[0].at < 5000) continue;                       // 出たばかり：別のタブの対戦画面が保存する時間を待つ
+    try { const c = await Promise.race([b2Confirm(acct, gid), new Promise(res => setTimeout(() => res(null), 8000))]); if (dead()) return null; if (!c) continue; if (c.ok) { RA.drop(gid, e.acct); continue; } } catch (x) { continue; }   // もう保存ずみなら、何も出さずに片づける
+    const at = RA.matchTime(e, vals[0], fbNow());
+    B2_RCPT.at[gid] = at; delete B2_RCPT.failed[gid];
+    B2_RCPT.a[gid] = aFacts(e, vals[1]); aPrime(code, gid, vals);
+    return { a: true, e, game: null, at };
+  }
+  return null;
+}
+function RoomA(props) {
+  const { code, state, acct, onLeave } = props, gid = state.gid, RA = window.RoomARecord, me = myUid();
+  const real = !!(acct && isReal(acct) && FB.db && FB.uid), mounted = useRef(null);
+  if (!mounted.current) { const old = real ? RA.find(gid, acct.key) : null; mounted.current = { old, wait: !!old || fbNow() >= state.startAt }; }
+  const [ready, setReady] = useState(!mounted.current.wait);   // 始まる前に入った試合は、そのまま表示する
+  const result = useFbValue(`rooms/${code}/result/${gid}`), claims = useFbValue(`rooms/${code}/claims/${gid}`), lock = useFbValue(real ? `rooms/${code}/live/${gid}/${me}/lock` : null);
+  const resultRef = useRef(null); resultRef.current = result || resultRef.current;
+  const keepFacts = v => { const e = mounted.current.old && RA.find(gid, acct.key); if (e) B2_RCPT.a[gid] = aFacts(e, v); };
+  // 入り直し：結果・回答を読み終えてから対戦画面を出す（回答が届く前に、結果だけで保存しない）
+  useEffect(() => {
+    if (ready) return;
+    let dead = false, timer = null;
+    const go = () => aReads(code, gid).then(vals => {
+      if (dead) return;
+      aPrime(code, gid, vals); keepFacts(vals[1]);
+      if (vals[0]) { resultRef.current = vals[0]; B2_RCPT.at[gid] = RA.matchTime({ state }, vals[0], fbNow()); }   // もう終わっていた試合：実際の試合時刻で記録する
+      setReady(true);
+    }).catch(() => { if (!dead) timer = setTimeout(go, 1500); });
+    go(); return () => { dead = true; clearTimeout(timer); };
+  }, []);
+  useMemo(() => { if (claims) keepFacts(claims); }, [claims, lock]);   // 結果の記録（子の画面）より先に用意する
+  // 開始：この端末の控え → 試合ログへ「開始」（サーバー確認つき。回答は止めない）
+  useEffect(() => {
+    if (!real || !ready) return;
+    if (!RA.find(gid, acct.key)) RA.put({ code, gid, uid: FB.uid, acct: acct.key, at: Date.now(), miss: 0, lock: 0, state: JSON.parse(JSON.stringify(state)) });
+    if (resultRef.current) return;
+    const accts = state.accts || {}, spec = { id: `r-${code}-${gid}`, kind: 'r', opponents: b2List(state.players).filter(u => u !== me && accts[u]).map(u => accts[u]), startAt: state.startAt };
+    let dead = false, timer = null;
+    const attempt = () => openMatch(acct, spec).then(r => { if (!dead && !r.saved && !resultRef.current) timer = setTimeout(attempt, 1500); });
+    attempt(); return () => { dead = true; clearTimeout(timer); };
+  }, [ready]);
+  // お手つきの回数（再読み込みしても失わないように控える）：自分の lock の時刻が変わるたびに1回
+  useEffect(() => { if (!real || !lock) return; const e = RA.find(gid, acct.key); if (e && lock > (e.lock || 0)) RA.put({ ...e, lock, miss: (e.miss || 0) + 1 }); }, [lock]);
+  useEffect(() => { if (real && ready && resultRef.current) aConfirm(acct, gid); }, [ready, !!result]);
+  const quit = () => { if (real && !resultRef.current) { RA.drop(gid, acct.key); aVoid(acct, code, gid); } onLeave(); };   // 自分でやめた試合は従来どおり記録しない
+  if (!ready) return <BattleSurface><div className="text-center font-bold" role="status" style={{ color: '#AAB6E0', margin: 'auto' }}>受信しています…<div className="mt-4"><button className="v7-bar-btn" onClick={() => onLeave()}>もどる</button></div></div></BattleSurface>;
+  return <BattleGame {...props} state={{ ...state, rules: 'b2' }} onLeave={quit} />;
 }
 /* =====================================================================
    対戦モード全体（トップ → ロビー → 対戦 → 結果）
@@ -7301,6 +7386,9 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       if (busy || dead || FB.conn === false) return;                 // 通信できない間は照会しない（回復後の次回から再開）
       busy = true;
       try {
+        const aHit = await roomAPending(acct, recDismissed.current, () => dead, note);   // A方式の未受領
+        if (dead) return;
+        if (aHit) { setRecStatus('saving'); setRecover(aHit); return; }
         const expired = b2PendRaw().filter(e => Date.now() - e.at >= B2_PEND_TTL && e.uid === FB.uid && e.acct === acct.key);
         if (expired.length) { b2PendWrite(b2PendLoad()); note('24時間を過ぎた未受領の試合は、結果を受け取れなくなりました。'); }
         for (const e of b2PendLoad()) {
@@ -7334,7 +7422,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       let r = { ok: false };
       try { r = await Promise.race([b2Confirm(acct, gid, day), new Promise(res => setTimeout(() => res({ ok: false, why: 'timeout' }), Math.max(500, 15000 - (Date.now() - t0))))]); } catch (e) {}
       if (dead) return;
-      if (r.ok) { b2PendDrop(gid); setRecStatus('saved'); return; }
+      if (r.ok) { if (recover.a) window.RoomARecord.drop(gid, acct.key); else b2PendDrop(gid); setRecStatus('saved'); return; }
       if (B2_RCPT.failed[gid] || Date.now() - t0 >= 15000) { setRecStatus('failed'); return; }
       timer = setTimeout(tick, 1000);
     };
@@ -7366,13 +7454,13 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   const isRaid = !!(state && state.raid);
   const isFriend = !!(state && state.friend);   // フレンドレイド（ホストもいっしょに戦う）
   // Ver.6.3：試合が始まったら、結果より先に「開始」を試合ログへ保存する（サーバー確認つき）。連勝・リベンジの順序は、この確認の順で決まる。
-  // B2の部屋は、保存が確認できるまで最初の回答を止める（recordReady）。旧方式ルームには何もしない
+  // B2の部屋は、保存が確認できるまで最初の回答を止める（recordReady）
   const [recordReady, setRecordReady] = useState(true), [recordSlow, setRecordSlow] = useState(false);
   useEffect(() => {
     setRecordReady(true); setRecordSlow(false);
     if (!acct || !isReal(acct) || practice || spectator || !FB.db || !FB.uid || !stateLive || stateLive.phase !== 'play' || !stateLive.gid) return;
     const st = stateLive, ids = b2List(st.players), me = myUid(), accts = st.accts || {};
-    if (st.rules !== 'b2' || !ids.includes(me) || (st.cpu || {})[me]) return;   // 旧方式ルームは対象外（利用されていない）
+    if (st.rules !== 'b2' || !ids.includes(me) || (st.cpu || {})[me]) return;   // A方式は RoomA が開始を保存する（回答は止めない）
     const gate = true, spec = { id: `r-${code}-${st.gid}`, kind: 'r', opponents: ids.filter(u => u !== me && accts[u]).map(u => accts[u]), startAt: st.startAt };
     let dead = false, timer = null; const t0 = Date.now();
     if (gate) setRecordReady(false);
@@ -7526,7 +7614,8 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     const names = {}, accts = {}, handi = {}, cpu = {}, nicks = {};
     ids.forEach(k => { names[k] = pl[k].name; accts[k] = pl[k].acct || ''; nicks[k] = pl[k].nick || ''; handi[k] = ((st.handi || {})[k]) || 0; if (pl[k].cpu) cpu[k] = pl[k].cpu; });
     const rt = await fetchRatings(accts);
-    await Promise.all(['claims', 'ev', 'live', 'result', 'ko'].map(p => fref(`rooms/${c}/${p}`).remove().catch(() => {})));
+    // Ver.6.50：前の試合の回答・結果は消さない（試合IDごとに分かれている）。再読み込みした人が、次の試合が始まったあとでも前の結果を受け取れる。部屋コードの再利用時に createRoom が消す
+    await Promise.all((c === 'local' ? ['claims', 'ev', 'live', 'result', 'ko'] : ['ev']).map(p => fref(`rooms/${c}/${p}`).remove().catch(() => {})));
     const modeN = st.mode || 'B';
     const modernB=modeN==='B';
     const nextGid=String(Date.now()),nextSeed=Math.random().toString(36).slice(2,10);
@@ -7571,7 +7660,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       // スイスドロー：1回戦は抽選、2回戦からは点数の近い人どうし
       const swissRounds = swissEst(ids.length);   // 見込み（実際は全勝が1人になるまで）
       const pairs = swissPair(ids, [], 0);
-      await Promise.all(['claims', 'ev', 'live', 'result', 'ko'].map(p => fref(`rooms/${code}/${p}`).remove().catch(() => {})));
+      await fref(`rooms/${code}/ev`).remove().catch(() => {});   // 前の大会の結果は残す（startMatch と同じ理由）
       await fref(`rooms/${code}/state`).set({ ...nextTournament, ...hostEntry, phase: 'tour', tour: true, fmt: 'swiss', swissRounds, topSize: topSizeFor(ids.length), mode: st.mode || 'B', diff: st.diff || 'easy', names, accts, nicks, rt, round: 0, rounds: [tourRound(pairs, 0)] });
       return;
     }
@@ -7584,7 +7673,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
     }
     // 不戦勝を散らす（上と下に交互）
     const ordered = []; ms.forEach((m, k) => { if (k % 2 === 0) ordered.push(m); else ordered.unshift(m); });
-    await Promise.all(['claims', 'ev', 'live', 'result', 'ko'].map(p => fref(`rooms/${code}/${p}`).remove().catch(() => {})));
+    await fref(`rooms/${code}/ev`).remove().catch(() => {});   // 前の大会の結果は残す（startMatch と同じ理由）
     await fref(`rooms/${code}/state`).set({ ...nextTournament, ...hostEntry, phase: 'tour', tour: true, mode: st.mode || 'B', diff: st.diff || 'easy', names, accts, nicks, rt, round: 0, rounds: [tourRound(ordered, 0)] });
   }
   function tourRound(pairs, r) {
@@ -7639,8 +7728,8 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   if (scr === 'rated' || scr === 'ratings' || scr === 'ghostmenu') return ratedEnabled && OnlineRatedApp ? <OnlineRatedApp key={(acct?.key || 'guest') + scr} view={scr === 'ratings' ? 'ratings' : scr==='ghostmenu'?'ghosts':'match'} autoGhost={scr==='ghostmenu'?ghostStart:null} rankingMode={initialScreen==='ratings'} acct={acct} onExit={initialScreen==='ratings'?onExit:() => setScr('home')} /> : shell(<Card><p>{ratedMessage || '新しい対戦制度は準備中です。'}</p><button onClick={initialScreen==='ratings'?onExit:() => setScr('home')}>戻る</button></Card>);
   if (recover && scr === 'home' && !code) {
     // 戦績・EXP・称号カウンター・学習記録の保存が全部確認できるまで、未受領の記録は消さない（保存中に閉じても、次回もう一度受け取る。記録は試合IDで冪等）
-    const gid = recover.e.gid, done = () => { if (recStatus === 'saved') b2PendDrop(gid); else { recDismissed.current[gid] = true; setErr('戦績の保存を確認できていません。この端末でオンライン対戦を開き直すと、もう一度受け取ります。'); } setRecover(null); };
-    return <><BattleGame key={`rcv-${gid}-${recTry}`} code={recover.e.code} state={{ ...recover.e.state, phase: 'play', b2Final: recover.game }} players={{}} isHost={false} acct={acct} who={who} practice={false}
+    const gid = recover.e.gid, done = () => { if (recStatus === 'saved') { if (!recover.a) b2PendDrop(gid); } else { recDismissed.current[gid] = true; setErr('戦績の保存を確認できていません。この端末でオンライン対戦を開き直すと、もう一度受け取ります。'); } setRecover(null); };
+    return <><BattleGame key={`rcv-${gid}-${recTry}`} code={recover.e.code} state={{ ...recover.e.state, phase: 'play', ...(recover.a ? { rules: 'b2' } : { b2Final: recover.game }) }} players={{}} isHost={false} acct={acct} who={who} practice={false}
       sound={sound} muted={muted} setMuted={setMuted} onLeave={done} onRematch={done} onLobby={done} onBack={done} />
       <div className="or-recover-note" role="status" aria-live="polite" data-b2-recover={recStatus}>
         {recStatus === 'saved' ? '戦績の保存を確認しました。' + (B2_RCPT.note[gid] === 'season' ? '前のシーズンの試合のため、レートは変化しませんでした。' : B2_RCPT.note[gid] === 'time' ? '試合時刻を確認できないため、レート・連勝などの時刻が必要な記録は反映していません。' : '') : recStatus === 'failed' ? '戦績を保存できませんでした。通信を確認して再試行してください（同じ試合を二重に加算することはありません）。' : '戦績を保存しています…'}
@@ -7684,7 +7773,7 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
       const ms = { phase: 'play', mode: state.mode, diff: state.diff, gid: m.gid, seed: m.seed, startAt: m.startAt, players: [m.a, m.b],
         names: { [m.a]: state.names[m.a], [m.b]: state.names[m.b] }, accts: state.accts || {}, nicks: state.nicks || {}, rt: state.rt || {}, handi: {}, tour: true, fmt: state.fmt || 'single', swissStage: isSwissRound(state, state.round), final: cur.length === 1 && !isSwissRound(state, state.round), roundLabel: tourRoundLabel(state.round, rounds, state) };
       if(window.TournamentB2.active(state))return <RoomB2App key={m.gid} code={code} state={{...ms,...window.TournamentB2.matchState(state,m)}} players={players} isHost={false} acct={acct} who={who} sound={sound} muted={muted} setMuted={setMuted} onLeave={()=>leave()} onBack={()=>setSeenGid(s=>({...s,[m.gid]:1}))}/>;
-      return <BattleGame key={m.gid} code={code} state={ms} players={players} isHost={false} acct={acct} who={who}
+      return <RoomA key={m.gid} code={code} state={ms} players={players} isHost={false} acct={acct} who={who}
         sound={sound} muted={muted} setMuted={setMuted} onLeave={() => leave()} onBack={() => setSeenGid(s => ({ ...s, [m.gid]: 1 }))} />;
     }
     return shell(<TourBoard code={code} state={state} players={players} isHost={isHost} me={me} onAdvance={tourAdvance} onLeave={() => leave()}
@@ -7696,7 +7785,8 @@ function BattleApp({ acct: who, onExit, initialScreen = 'home', renderMenu, onNa
   const amPlayer = !spectator && (state.players || []).includes(myUid());
   if(state.rules==='b2')return <RoomB2App key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice?null:acct} who={who} spectator={!amPlayer} practice={practice} sound={sound} muted={muted} setMuted={setMuted} onLeave={()=>leave()} onSafeLeave={!practice&&amPlayer&&!isHost?safeLeave:undefined} recordReady={recordReady || !state || !stateLive || stateLive.gid !== state.gid} recordSlow={recordSlow} onRematch={startMatch} onLobby={practice?()=>leave():backToLobby}/>;
   if (!amPlayer) return shell(<SpectatorView code={code} state={state} players={players} onLeave={() => leave()} />, true);
-  return <BattleGame key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice ? null : acct} who={who} practice={practice}
+  const Play = practice ? BattleGame : RoomA;
+  return <Play key={state.gid} code={code} state={state} players={players} isHost={isHost} acct={practice ? null : acct} who={who} practice={practice}
     sound={sound} muted={muted} setMuted={setMuted} onLeave={() => leave()} onRematch={startMatch} onLobby={practice ? () => leave() : backToLobby} />;
 }
 const tourRoundLabel = (r, rounds, state) => {

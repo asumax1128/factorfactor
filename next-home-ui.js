@@ -1920,6 +1920,105 @@
     }
   });
 
+  // src/room-a-record.cjs
+  var require_room_a_record = __commonJS({
+    "src/room-a-record.cjs"(exports, module) {
+      "use strict";
+      var ML = require_match_log_next();
+      var KEY = "fxf_a_pending_v1";
+      var TTL = 24 * 36e5;
+      var MAX = 10;
+      var isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+      var num = (x) => typeof x === "number" && Number.isFinite(x) ? x : null;
+      var list = (x) => Array.isArray(x) ? x : isObj(x) ? Object.values(x) : [];
+      var good = (e) => isObj(e) && e.code && e.gid && e.uid && e.acct && isObj(e.state) && num(e.at) !== null;
+      function load(store = localStorage) {
+        try {
+          const a = JSON.parse(store.getItem(KEY) || "[]");
+          return Array.isArray(a) ? a.filter(good) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+      function write(a, store) {
+        try {
+          store.setItem(KEY, JSON.stringify(a.slice(-MAX)));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+      var find = (gid, acct, store = localStorage) => load(store).find((e) => e.gid === gid && e.acct === acct) || null;
+      var put = (e, store = localStorage) => good(e) && write([...load(store).filter((x) => x.gid !== e.gid || x.acct !== e.acct), e], store);
+      var drop = (gid, acct, store = localStorage) => write(load(store).filter((x) => x.gid !== gid || x.acct !== acct), store);
+      var expired = (e, now) => now - e.at >= TTL;
+      function decide(e, { state, result }, now) {
+        const ids = list(e.state.players), accts = e.state.accts || {};
+        if (!ids.includes(e.uid) || accts[e.uid] && accts[e.uid] !== e.acct) return "other";
+        if (isObj(result)) return isObj(result.rank) && num(result.rank[e.uid]) !== null ? "ready" : "other";
+        if (isObj(state) && state.phase === "play" && state.gid === e.gid) return "wait";
+        if (isObj(state) && state.phase === "tour" && list(list(state.rounds)[state.round || 0]).some((m) => m && m.gid === e.gid && !m.done)) return "wait";
+        return "gone";
+      }
+      var matchTime = (e, result, now) => {
+        const at = num(result && result.at);
+        return at !== null && at >= (num(e.state.startAt) || 0) && at <= now + 6e4 ? at : null;
+      };
+      function facts({ claims, miss = 0, me, ids, startAt, nextDelay, score }) {
+        let behind = false, fast = null;
+        claims.forEach((c, q) => {
+          if (c && c.uid === me && num(c.at) !== null) {
+            const prev = q ? num(claims[q - 1] && claims[q - 1].at) : null, t = q ? (prev === null ? startAt : prev) + nextDelay : startAt, ms = Math.max(0, c.at - t);
+            fast = fast === null ? ms : Math.min(fast, ms);
+          }
+          if (!behind) {
+            const sc = score(claims.slice(0, q + 1));
+            behind = Math.max(0, ...ids.filter((u) => u !== me).map((u) => sc[u] || 0)) - (sc[me] || 0) >= 40;
+          }
+        });
+        return { miss, behind, fast };
+      }
+      function restore(info, f) {
+        if (!f) return info;
+        const add = { ...info.add }, min = { ...info.min }, miss = Math.max(num(add.otetsuki) || 0, num(f.miss) || 0);
+        add.otetsuki = miss;
+        if (miss > 0) {
+          delete add.calmWins;
+          delete add.accuracy10;
+        }
+        if (num(f.fast) !== null) min.bestMs = Math.min(num(min.bestMs) === null ? Infinity : min.bestMs, Math.round(f.fast));
+        return { ...info, add, min, comeback: !!info.comeback || info.outcome === "w" && !!f.behind };
+      }
+      function inOrder(s, id, late) {
+        if (!late) return true;
+        const a = ML.entries(s.ml), key = ML.safeId(id);
+        return a.length > 0 && a[a.length - 1].id === key && a[a.length - 1].r === "o";
+      }
+      function lostLast(s, key, last) {
+        if (last !== "l") return false;
+        let o = null;
+        for (const e of ML.entries(s.ml)) {
+          if (e.r === "x") o = null;
+          else if (["w", "l", "d"].includes(e.r) && e.f !== "L") e.v.forEach((x) => {
+            if (x.k === key) o = x.o || "w";
+          });
+        }
+        return o === null || o === "l";
+      }
+      function avenge(s, key) {
+        const ml = s.ml, e = ML.entries(ml).reverse().find((x) => x.v.some((v) => v.k === key && v.o === "l"));
+        if (e) ml.e = { ...ml.e, [e.id]: ML.format({ ...e, v: e.v.map((v) => v.k === key ? { k: key } : v) }) };
+        else if (Array.isArray(ml.f.pl)) ml.f = { ...ml.f, pl: ml.f.pl.filter((k) => k !== key) };
+      }
+      function keepInOrder(s, outcome, sk) {
+        if (outcome === "w") s.maxStreak = Math.max(num(s.maxStreak) || 0, num(s.streak) || 0);
+        if (isObj(s.sk) && num(sk) !== null) s.sk.best = Math.max(num(s.sk.best) || 0, sk);
+        s.ml.d = ML.digestOf(s);
+      }
+      module.exports = { KEY, TTL, MAX, load, find, put, drop, expired, decide, matchTime, facts, restore, inOrder, lostLast, avenge, keepInOrder };
+    }
+  });
+
   // src/next-ui.jsx
   function Frame({ sidebar, mobileHeader, title, hideTitle = false, actions, children, bottomNav }) {
     const heading = React.useRef(null);
@@ -2165,6 +2264,7 @@
   window.StreakNext = require_streak_next();
   window.StatsOrderNext = require_stats_order_next();
   window.MatchLogNext = require_match_log_next();
+  window.RoomARecord = require_room_a_record();
   window.TitleInventoryUI = (init_title_inventory_ui(), __toCommonJS(title_inventory_ui_exports));
   window.NextRanking = { ...ranking_kit_exports, SoloRanking };
   var icons2 = require_next_home_icons();

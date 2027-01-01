@@ -77,7 +77,7 @@ jobs:
       matrix:
         include:
           - shard: online-a
-            scripts: test:online-improvements test:regression test:online test:online-rated test:online-entry test:online-menu test:ui-font test:online-presentation test:a-cpu-practice test:cleanup-649
+            scripts: test:online-improvements test:regression test:online test:online-rated test:online-entry test:online-menu test:ui-font test:online-presentation test:a-cpu-practice test:cleanup-649 test:room-a-record test:room-a-save
           - shard: online-b
             scripts: test:online-playability test:online-v524 test:online-latency test:rating-history test:rating-display test:rewards-audit test:accounts test:audio
           - shard: emulator-artifact
