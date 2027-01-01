@@ -59,7 +59,7 @@ async function notice(p) {
         await p.locator("[data-btile]").first().waitFor({ timeout: 15000 });
         await p.getByText("まちがえたら正解の2枚が光ります", { exact: true }).waitFor();
         await p.waitForTimeout(200); await drag(p, false);
-        await p.getByText(/^正解は/).first().waitFor();
+        await p.getByText(/^正解は/).locator("visible=true").first().waitFor();
         for (let q = 2; q <= 10; q++) { await p.getByText(`問${q}/10`, { exact: true }).first().waitFor({ timeout: 8000 }); await p.waitForTimeout(80); await drag(p); }
         await p.getByText("9 / 10 問 正解", { exact: true }).waitFor({ timeout: 8000 });
         assert.deepEqual(t.errors, []); await t.ctx.close();
